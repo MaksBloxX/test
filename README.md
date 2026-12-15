@@ -11,7 +11,7 @@
 ![Lessons](https://img.shields.io/badge/practical%20lessons-18-8250df?style=flat-square)
 ![CCNA](https://img.shields.io/badge/CCNA%20fundamentals-9%20chapters-0969da?style=flat-square)
 
-[শেখা শুরু](#usage) · [লেসনসমূহ](#lessons) · [CCNA](ccna-fundamentals/README.md) · [English](en/README.md) · [Capstone](capstone/README.md) · [রোডম্যাপ](ROADMAP.md)
+[v2 ধারাবাহিক কোর্স](course/README.md) · [শেখা শুরু](#usage) · [লেসনসমূহ](#lessons) · [CCNA](ccna-fundamentals/README.md) · [English](en/README.md) · [Capstone](capstone/README.md) · [রোডম্যাপ](ROADMAP.md)
 
 </div>
 

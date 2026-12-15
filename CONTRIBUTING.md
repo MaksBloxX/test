@@ -69,3 +69,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 scripts/portal_docs.py && python3 -m mkdocs build --strict -f mkdocs.yml
 ```
 সব offline পরীক্ষা সফল এবং বর্তমান `96/96`-এর মতো ছবি/লিংক কভারেজ হলে Commit করে Pull Request খুলে দাও। **এগুলো Cisco PT-তে run/ping/failover নয়**; নতুন `.pkt`/feature claim করলে আসল project, version, [N01–F08-এর actual evidence](capstone/VERIFICATION.md) চাই। নতুন `.md` যোগ হলে মোট সংখ্যা বাড়বে; [পোর্টাল প্রকাশের ধাপ](PORTAL.md) দেখো। 🎉
+
+নতুন দ্বিভাষিক অধ্যায় পরীক্ষা: [`tests/test_v2_course.py`](tests/test_v2_course.py)।

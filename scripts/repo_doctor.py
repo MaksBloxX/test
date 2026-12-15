@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repository link, image, illustrated-coverage and convention auditor.
 
-All Markdown files need a valid local visual; remote status badges do not count.
+Legacy Markdown guides require local visuals; v2 lessons use fenced text diagrams.
 SVG files must parse as XML and raster files must have the correct signature.
 
 Usage:
@@ -172,7 +172,11 @@ def audit_repository() -> tuple[list[str], list[str], dict]:
             has_local_visual = True
             image_embeds += 1
             local_images.add(resolved_image)
-        if has_local_visual:
+        v2_page = md.startswith(("course/", "en/course/"))
+        if v2_page:
+            if os.path.basename(md) != "README.md" and "```text\n" not in txt:
+                errors.append(f"[No Text Diagram] {md} needs a fenced text diagram")
+        elif has_local_visual:
             illustrated_md += 1
         else:
             errors.append(f"[No Local Visual] {md} needs a valid local diagram or photo")

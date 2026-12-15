@@ -155,7 +155,12 @@ class PhaseFourRegressionTests(unittest.TestCase):
                          "capstone/plan.json", "assets/diagrams/capstone-v4-sites.svg",
                          "assets/diagrams/capstone-v4-paths.svg"):
             self.assertTrue((site / relative).is_file(), relative)
-        self.assertEqual(96, len(list((ROOT / "build/docs").rglob("*.md"))))
+        staged = list((ROOT / "build/docs").rglob("*.md"))
+        self.assertGreaterEqual(len(staged), 96)
+        for relative in ("course/README.md", "en/course/README.md",
+                         "course/01-foundations/02-osi-tcp-ip.md",
+                         "en/course/01-foundations/02-osi-tcp-ip.md"):
+            self.assertTrue((ROOT / "build/docs" / relative).is_file(), relative)
         index = json.loads((site / "search/search_index.json").read_text(encoding="utf-8"))
         combined = " ".join(row.get("text", "") for row in index["docs"])
         self.assertIn("নেটওয়ার্ক", combined)
