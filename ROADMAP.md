@@ -1,6 +1,6 @@
 # 🗺️ পূর্ণাঙ্গ রোডম্যাপ (Master Learning & Repository Roadmap)
 
-> **নেভিগেশন:** [🏠 রেপো হোম](README.md) · [🌐 English track](en/README.md) · [🎞️ GIF Catalog](GIF-CATALOG.md) · [🖥️ Portal](PORTAL.md) · [📚 মূল লেসন (০১–১৮)](lessons/README.md) · [🎓 CCNA Fundamentals (০১–০৯)](ccna-fundamentals/README.md) · [📦 Extra Labs](Extras/README.md) · [📚 বই ও চিট-শিট](reference/README.md) · [🛠️ স্ক্রিপ্টসমূহ](scripts/README.md)
+> **নেভিগেশন:** [🏠 রেপো হোম](README.md) · [🌐 English track](en/README.md) · [🎞️ GIF Catalog](GIF-CATALOG.md) · [📚 মূল লেসন (০১–১৮)](lessons/README.md) · [🎓 CCNA Fundamentals (০১–০৯)](ccna-fundamentals/README.md) · [📦 Extra Labs](Extras/README.md) · [📚 বই ও চিট-শিট](reference/README.md) · [🛠️ স্ক্রিপ্টসমূহ](scripts/README.md)
 
 এই রোডম্যাপটি **দুটি প্রধান অংশে** সাজানো হয়েছে:
 1. **[Part A — 👨‍🎓 শিক্ষার্থীদের শেখার রোডম্যাপ](#student-roadmap):** শূন্য থেকে শুরু করে ৩০ দিনে পুরো নেটওয়ার্কিং ও Packet Tracer আয়ত্ত করার দৈনিক পরিকল্পনা + ৭ দিনের ভার্সিটি ল্যাব ফাইনাল ক্র্যাশ প্ল্যান।
@@ -215,9 +215,8 @@
 
 ---
 
-## 🌐 Phase 4 — v3.5: সার্চেবল ওয়েব পোর্টাল, GIF ও দ্বিভাষিক ট্র্যাক *(লোকাল রিলিজ; Pages প্রকাশ বাকি)*
+## Phase 4 — GIF ও দ্বিভাষিক ট্র্যাক
 
-- [x] **[MkDocs Material সাইট](PORTAL.md) লোকালি প্রস্তুত:** ৯২টি Markdown page; light/dark toggle, বাংলা+English corpus-এ client-side search, code block-এ ১-ক্লিক Copy, mobile navigation; `mkdocs build --strict` এবং Pages-ready workflow। বাংলা শব্দ exact Unicode term হিসেবে index হয়, English stemming সমর্থিত।
 - [ ] **GitHub Pages-এ live প্রকাশ ও URL যাচাই:** এই workspace থেকে GitHub-এ push/Pages Settings পরিবর্তন করা হয়নি; maintainer-কে main push করে Settings → Pages → GitHub Actions চালু করতে হবে। Site ready মানেই live নয়।
 - [x] **[২৬টি ৩০-সেকেন্ডের GIF](GIF-CATALOG.md):** ১৮টি practical + ৮টি Extra-তে প্রতিটিতে নিজস্ব মূল SVG-ভিত্তিক ছয়-ধাপের অ্যানিমেটেড ইনফোগ্রাফিক; topic **GIF search name** ও P1/P2 গুরুত্ব দেওয়া। এগুলো **Packet Tracer screen recording বা verified traffic result নয়**। চাইলে ব্যবহারকারী পরে নিজস্ব/অনুমতিপ্রাপ্ত GIF upload করতে পারবেন।
 - [x] **[English parallel track (`en/`)](en/README.md):** ১৮ practical + ৯ CCNA + ৮ Extra = **৩৫টি English adaptation**, চারটি English index, মূল গাইডের সাথে দুদিকের link এবং ছবিসহ steps/verification।

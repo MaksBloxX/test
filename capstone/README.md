@@ -167,7 +167,6 @@ python3 scripts/capstone_config_generator.py --check
 python3 scripts/diagram_generator.py --check
 python3 scripts/repo_doctor.py --strict
 python3 -m unittest discover -s tests -p 'test_*.py' -v
-python3 scripts/portal_docs.py && python3 -m mkdocs build --strict -f mkdocs.yml
 ```
 
 এই command-গুলো repository source/config/media পরীক্ষা করে, **Cisco IOS চালায় না**। বাস্তব PT-তে প্রকল্প তৈরি হলে [`pkt-files/capstone/README.md`](../pkt-files/capstone/README.md) অনুসারে **নিজের কাজ করা `.pkt`** সংরক্ষণ/আপলোড করে এই Phase 5-এর বাকি native-simulator checklist পূরণ করতে পারেন।
