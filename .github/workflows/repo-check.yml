@@ -58,7 +58,7 @@ jobs:
           python3 scripts/capstone_config_generator.py --list
           python3 scripts/capstone_config_generator.py --role HQ1 > /dev/null
           python3 scripts/capstone_config_generator.py --role BR2 > /dev/null
-      - name: Test v3 CLI, v3.5 media and v4 capstone offline regressions
+      - name: Test v3 CLI, v3.5 portal and v4 capstone offline regressions
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Smoke-test Lab Writer & CCNA Quiz Trainer
