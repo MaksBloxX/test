@@ -116,12 +116,107 @@ class PhaseFourRegressionTests(unittest.TestCase):
                 self.assertIn(f"**{row['importance']}**", catalog)
         self.assertIn("GIF-CATALOG.md", (ROOT / "README.md").read_text(encoding="utf-8"))
 
+    def test_mkdocs_material_nav_has_each_english_guide_and_github_pages_is_gated(self) -> None:
+        config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+        self.assertEqual("material", config["theme"]["name"])
+        self.assertEqual(2, len(config["theme"]["palette"]))
+        self.assertIn("content.code.copy", config["theme"]["features"])
+        self.assertTrue(any(isinstance(p, dict) and "search" in p for p in config["plugins"]))
+        self.assertIn("github.io/test/", config["site_url"])
+        nav_text = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        for row in self.entries:
+            self.assertIn("en/" + row["source"], nav_text)
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("actions/upload-pages-artifact@v3", workflow)
+        self.assertIn("actions/deploy-pages@v4", workflow)
+        self.assertIn("github.event_name != 'pull_request'", workflow)
+        self.assertIn("mkdocs build --strict", workflow)
+
+    def test_portal_staging_strict_build_and_bilingual_search_index(self) -> None:
+        def invoke(*args: str) -> None:
+            result = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True)
+            if result.returncode:
+                self.fail(f"{args} failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}")
+        invoke("scripts/portal_docs.py")
+        invoke("scripts/portal_docs.py", "--check")
+        self.assertIn('href="lessons/01-router-cli-basics.md"', (ROOT / "README.md").read_text())
+        self.assertIn('href="lessons/01-router-cli-basics/"', (ROOT / "build/docs/README.md").read_text())
+        invoke("-m", "mkdocs", "build", "--strict", "-f", "mkdocs.yml")
+        site = ROOT / "build/site"
+        self.assertTrue((site / "en/lessons/17-hsrp-gateway-redundancy/index.html").is_file())
+        self.assertTrue((site / "assets/gifs/17-hsrp-gateway-redundancy.gif").is_file())
+        self.assertTrue((site / "assets/diagrams/index.html").is_file())
+        self.assertTrue((site / "pkt-files/topologies/index.html").is_file())
+        # v4: all four capstone pages and their linked, role-separated source files are staged.
+        for relative in ("capstone/index.html", "en/capstone/index.html",
+                         "capstone/VERIFICATION/index.html", "pkt-files/capstone/index.html",
+                         "capstone/configs/HQ1.txt", "capstone/configs/CME.txt",
+                         "capstone/plan.json", "assets/diagrams/capstone-v4-sites.svg",
+                         "assets/diagrams/capstone-v4-paths.svg"):
+            self.assertTrue((site / relative).is_file(), relative)
+        self.assertEqual(96, len(list((ROOT / "build/docs").rglob("*.md"))))
+        index = json.loads((site / "search/search_index.json").read_text(encoding="utf-8"))
+        combined = " ".join(row.get("text", "") for row in index["docs"])
+        self.assertIn("নেটওয়ার্ক", combined)
+        self.assertIn("virtual gateway", combined.lower())
+        self.assertTrue(any(row["location"].startswith("en/lessons/17-") for row in index["docs"]))
+        self.assertTrue(any(row["location"].startswith("lessons/17-") for row in index["docs"]))
+        self.assertTrue(any(row["location"].startswith("en/capstone/") for row in index["docs"]))
+        self.assertTrue(any(row["location"].startswith("capstone/") for row in index["docs"]))
+        self.assertIn("four private WAN circuits", combined)
+
+        class LocalTargets(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.links: list[str] = []
+                self.ids: set[str] = set()
+
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                fields = dict(attrs)
+                if fields.get("id"):
+                    self.ids.add(fields["id"])
+                if tag == "a" and fields.get("name"):
+                    self.ids.add(fields["name"])
+                if tag in {"a", "img", "script", "link", "source"}:
+                    self.links.extend(value for name, value in fields.items()
+                                      if name in {"href", "src"} and value)
+
+        pages = {}
+        for page in site.rglob("*.html"):
+            parser = LocalTargets()
+            parser.feed(page.read_text(encoding="utf-8"))
+            pages[page] = parser
+        missing = []
+        base = "https://example.org/test/"
+        for page, parser in pages.items():
+            page_dir = page.parent.relative_to(site).as_posix().strip(".")
+            page_url = base + (page_dir + "/" if page_dir else "")
+            for raw in parser.links:
+                if raw.startswith(("#", "mailto:", "tel:", "javascript:", "data:", "//")):
+                    continue
+                url = urlparse(urljoin(page_url, raw))
+                if url.netloc != "example.org":
+                    continue  # external link, badge or canonical URL
+                prefix = "/test/"
+                if not url.path.startswith(prefix):
+                    missing.append((page, raw))
+                    continue
+                target = site / unquote(url.path[len(prefix):])
+                if target.is_dir():
+                    target /= "index.html"
+                if not target.is_file():
+                    missing.append((page, raw))
+                elif url.fragment and target.suffix == ".html" and unquote(url.fragment) not in pages[target].ids:
+                    missing.append((page, raw, "missing fragment"))
+        self.assertEqual([], missing, f"Broken built-site links/assets/fragments: {missing[:8]}")
+
     def test_no_phase_three_pkt_has_been_invented_and_limits_are_disclosed(self) -> None:
         self.assertEqual(18, len(list((ROOT / "pkt-files").rglob("*.pkt"))))
         all_pkt = " ".join(p.name for p in (ROOT / "pkt-files").rglob("*.pkt"))
         for new in ("16-", "17-", "18-", "voip-", "dhcp-snooping-"):
             self.assertNotIn(new, all_pkt)
-        for path in ("README.md", "en/README.md", "GIF-CATALOG.md"):
+        for path in ("README.md", "PORTAL.md", "en/README.md", "GIF-CATALOG.md"):
             text = (ROOT / path).read_text(encoding="utf-8")
             self.assertRegex(text, re.compile(r"Packet Tracer.*(recording|রেকর্ডিং|screen|স্ক্রিন)", re.I | re.S))
         en_dai = (ROOT / "en/Extras/dhcp-snooping-dai-lab.md").read_text(encoding="utf-8")

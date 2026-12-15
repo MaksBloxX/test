@@ -167,14 +167,16 @@
 
 ---
 
-## 🎞️ v3.5 Phase 4 · English/GIF আপডেট লগ
+## 🎞️ v3.5 Phase 4 · English/GIF/Portal আপডেট লগ
 
 | পরিবর্তন | অবস্থা ও সীমা |
 | :--- | :--- |
 | [English track](en/README.md) | ১৮ practical + ৯ CCNA + ৮ Extra = **৩৫টি বিষয়ভিত্তিক English adaptation** ও চারটি English index; মূল দীর্ঘ বাংলা লেখা/৮৬টি quiz-এর শব্দে-শব্দে অনুবাদ নয় |
 | [GIF Catalog](GIF-CATALOG.md) · [`assets/gifs/`](assets/gifs/manifest.json) | **২৬টি নিজস্ব ৩০-সেকেন্ড GIF**, source hash/frame/duration manifest, topic GIF search name এবং P1/P2 গুরুত্ব; **আসল PT screen recording নয়** |
+| [MkDocs Material Portal](PORTAL.md) · [`mkdocs.yml`](mkdocs.yml) | **৯২টি Markdown page**, dark/light, bilingual search index, code-copy ও GitHub Pages-ready workflow; **live প্রকাশ/push বাকি** |
 | [`assets/diagrams/README.md`](assets/diagrams/README.md) · [`pkt-files/topologies/README.md`](pkt-files/topologies/README.md) | Browseable ৫৬টি SVG ও আগের ছয়টি `.pkt`-র index; নতুন `.pkt` তৈরি হয়নি |
-| [`tests/test_phase4.py`](tests/test_phase4.py) | English ৩৫টির parity, ২৬টি GIF-এর ৩০-সেকেন্ড timing/source, local navigation, coverage regression যাচাই; বাস্তব IOS/PT execution নয় |
+| [`scripts/english_track_generator.py`](scripts/english_track_generator.py) · [`scripts/gif_walkthrough_generator.py`](scripts/gif_walkthrough_generator.py) · [`scripts/portal_docs.py`](scripts/portal_docs.py) | মোট **৯টি Python script**; আগের ছয়টি standard-library-only, নতুন website/media tooling-এর ঐচ্ছিক docs dependency আছে |
+| [`tests/test_phase4.py`](tests/test_phase4.py) | English ৩৫টির parity, ২৬টি GIF-এর ৩০-সেকেন্ড timing/source, local navigation, portal-index ও coverage regression যাচাই; বাস্তব IOS/PT execution নয় |
 
 ---
 
@@ -186,6 +188,7 @@
 | [`capstone/plan.json`](capstone/plan.json) · [`capstone/configs/`](capstone/README.md) | নয়টি role-specific IOS study snippet; static plan/command text **PT-তে execution-verified নয়** |
 | [`scripts/capstone_config_generator.py`](scripts/capstone_config_generator.py) · [SVG gallery](assets/diagrams/README.md) | `--write`/`--check`-এ plan validate, নয়টি config ও দুটি conceptual SVG; সর্বমোট ৫৮টি SVG |
 | [PT evidence worksheet](capstone/VERIFICATION.md) · [নিজের `.pkt` যোগ করার নিয়ম](pkt-files/capstone/README.md) | N01–N20 + F01–F08 Actual কলাম **খালি**, নতুন native `.pkt` নেই; আগের ১৮টি অপরিবর্তিত |
+| [Web portal](PORTAL.md) · [`tests/test_phase5.py`](tests/test_phase5.py) | ৯৬টি Markdown page, পৃথক capstone nav, CI offline regression; GitHub Pages live নয়, PT simulator এখানে চালানো হয়নি |
 
 ---
 
