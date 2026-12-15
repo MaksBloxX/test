@@ -91,4 +91,4 @@
 | roadmap 30 day | [roadmap-30-day.svg](roadmap-30-day.svg) |
 | scripts automation pipeline | [scripts-automation-pipeline.svg](scripts-automation-pipeline.svg) |
 
-> **নেভিগেশন:** [হোম](../../README.md) · [Portal instructions](../../PORTAL.md) · [GIF catalog](../../GIF-CATALOG.md)
+> **নেভিগেশন:** [হোম](../../README.md) · [GIF catalog](../../GIF-CATALOG.md)

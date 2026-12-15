@@ -2,9 +2,9 @@
 
 > **নেভিগেশন:** [🏠 রেপো হোম](../README.md) · [📚 মূল লেসন](../lessons/README.md) · [🎓 CCNA Fundamentals](../ccna-fundamentals/README.md) · [📖 CLI Cheat-Sheet](../reference/cli-command-cheatsheet.md) · [🗺️ রোডম্যাপ](../ROADMAP.md)
 
-এই ফোল্ডারে **১০টি Python script**: আগের ছয়টি CLI/SVG/audit টুল, v3.5-এর English/GIF/portal-সংক্রান্ত তিনটি এবং v4.0-এর **[capstone config/SVG generator](capstone_config_generator.py)**। v4 tool [`plan.json`](../capstone/plan.json) যাচাই করে নয়টি আলাদা device snippet ও দুটি চিত্র বানায়; **Cisco IOS/PT চালায় না, `.pkt` তৈরি করে না।**
+এই ফোল্ডারে **৯টি Python script**: আগের ছয়টি CLI/SVG/audit টুল, v3.5-এর English/GIF-সংক্রান্ত দুটি এবং v4.0-এর **[capstone config/SVG generator](capstone_config_generator.py)**। v4 tool [`plan.json`](../capstone/plan.json) যাচাই করে নয়টি আলাদা device snippet ও দুটি চিত্র বানায়; **Cisco IOS/PT চালায় না, `.pkt` তৈরি করে না।**
 
-> 💡 **প্রয়োজনীয়তা:** আগের ৬টি এবং v4 capstone script `Python 3.10+` standard library-তে চলে। English/GIF/portal tooling ও MkDocs build-এর জন্য **Python 3.11+** এবং [ঐচ্ছিক `requirements-docs.txt`](../requirements-docs.txt) ইন্সটল করো।
+> 💡 **প্রয়োজনীয়তা:** আগের ৬টি এবং v4 capstone script `Python 3.10+` standard library-তে চলে। English/GIF tooling-এর জন্য **Python 3.11+** এবং [ঐচ্ছিক `requirements-docs.txt`](../requirements-docs.txt) ইন্সটল করো।
 
 ---
 
@@ -28,7 +28,6 @@
 | [`repo_doctor.py`](repo_doctor.py) | 🩺 মেইনটেইনার / CI | ব্রোকেন লিংক, ছবির ফরম্যাট, সব `.md`-তে ছবি আছে কি না, `.pkt` নামকরণ ও মার্কডাউন স্বাস্থ্য পরীক্ষা করে |
 | [`english_track_generator.py`](english_track_generator.py) | 🌐 লেখক / CI | [`en/*.yml`](../en/README.md)-এর হাতে-লেখা English prose থেকে ৩৫টি গাইড তৈরি ও `--check` করে |
 | [`gif_walkthrough_generator.py`](gif_walkthrough_generator.py) | 🎞️ ভিজ্যুয়াল / CI | মূল SVG থেকে ২৬টি **৩০-সেকেন্ড conceptual GIF** তৈরি; `--check`-এ hash, source, frame, duration দেখে |
-| [`portal_docs.py`](portal_docs.py) | 🖥️ ওয়েব / CI | রিপোর public content `build/docs/`-এ stage করে; [MkDocs](../mkdocs.yml) static site `build/site/`-এ বানায় |
 | [`capstone_config_generator.py`](capstone_config_generator.py) | 🏆 v4 build / CI | [`plan.json`](../capstone/plan.json)-এর চার WAN/দুই ISP link validate করে ৯টি role config text + ২টি conceptual SVG generate/check; **PT run নয়** |
 
 ---
@@ -160,7 +159,7 @@ python3 scripts/diagram_generator.py --check
 ```bash
 python3 scripts/repo_doctor.py --strict
 
-# Phase 3/4/5-এর কনফিগ, media, portal ও পরিকল্পনার offline regression tests
+# Phase 3/4/5-এর কনফিগ, media ও পরিকল্পনার offline regression tests
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
@@ -168,7 +167,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 ---
 
-### ৭–৯. 🌐 English, 🎞️ GIF ও 🖥️ MkDocs Material portal (v3.5)
+### ৭–৯. 🌐 English ও 🎞️ GIF (v3.5)
 
 **৩৫টি English adaptation** হাতে-লেখা [`en/*.yml`](../en/README.md) থেকে generate হয়; বাংলা source-এর প্রতিটি বাক্য বা ৮৬টি quiz আক্ষরিক অনুবাদ করা হয়েছে—এমন দাবি নয়। **২৬টি GIF** original SVG-এর উপর ছয়-ধাপের টাইমলাইন; আসল PT screen recording নয়। [GIF search names ও গুরুত্ব](../GIF-CATALOG.md) থেকে নিজের GIF পরে upload/replacement করতে পারো।
 
@@ -176,12 +175,8 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 -m pip install -r requirements-docs.txt
 python3 scripts/english_track_generator.py --check
 python3 scripts/gif_walkthrough_generator.py --check
-python3 scripts/portal_docs.py
-python3 -m mkdocs build --strict -f mkdocs.yml
-python3 -m mkdocs serve -f mkdocs.yml -a 0.0.0.0:8000
 ```
 
-Markdown/SVG/GIF/source validation ও bilingual navigation-র offline regression: [`tests/test_phase4.py`](../tests/test_phase4.py)। Pages build/deployment নির্দেশিকা: [PORTAL.md](../PORTAL.md)। GitHub-এ push এবং Settings → Pages-এ GitHub Actions source চালু না করা পর্যন্ত সাইট live হবে না।
 
 ---
 
