@@ -123,4 +123,4 @@ Hub signal পুনরাবৃত্তি করে; switch MAC table ব্�
 না; এটি cable termination সংগঠিত করে।
 </details>
 
-[← আগের অধ্যায়](03-mac-ethernet-arp.md) · [কোর্স সূচি](../README.md)
+[← আগের অধ্যায়](03-mac-ethernet-arp.md) · [কোর্স সূচি](../README.md) · [পরের অধ্যায় →](../02-ipv4-subnetting/05-ipv4-addressing.md)

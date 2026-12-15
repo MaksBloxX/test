@@ -123,4 +123,4 @@ No; SFP is a transceiver form factor and the cable is a separate medium.
 No; it organizes cable terminations.
 </details>
 
-[← Previous lesson](03-mac-ethernet-arp.md) · [Course index](../README.md)
+[← Previous lesson](03-mac-ethernet-arp.md) · [Course index](../README.md) · [Next lesson →](../02-ipv4-subnetting/05-ipv4-addressing.md)
