@@ -172,4 +172,4 @@ Ping ব্যর্থ হলে cable ও port status, একই VLAN, unique 
 সাধারণত তার configured default gateway-কে; gateway-তেও destination ও ফেরার উপযুক্ত পথ থাকতে হবে।
 </details>
 
-[কোর্স সূচি](../README.md) — প্রথম অধ্যায়; পরবর্তী অধ্যায় migration-এর পর যুক্ত হবে।
+[কোর্স সূচি](../README.md) · [পরের অধ্যায় →](02-osi-tcp-ip.md)

@@ -7,5 +7,6 @@ This sequential course is being built from networking fundamentals to enterprise
 ## Module 01 — Networking Foundations
 
 1. [Network basics and topology](01-foundations/01-network-basics-topologies.md)
+2. [OSI, TCP/IP and the journey of data](01-foundations/02-osi-tcp-ip.md)
 
 The remaining lessons are still being migrated. The original lessons and lab files are retained until their content has been migrated and verified.

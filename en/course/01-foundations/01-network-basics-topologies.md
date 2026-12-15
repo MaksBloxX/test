@@ -172,4 +172,4 @@ A PC cable failure normally affects just that PC; a central switch failure can d
 Normally its configured default gateway; the gateway also needs appropriate destination and return paths.
 </details>
 
-[Course index](../README.md) — This is the first lesson; the next lesson will be linked after migration.
+[Course index](../README.md) · [Next lesson →](02-osi-tcp-ip.md)
