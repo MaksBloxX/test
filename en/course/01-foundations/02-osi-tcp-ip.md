@@ -127,4 +127,4 @@ No. It indicates physical/link status; IP, DNS and the service must be checked s
 No. An existing connection can be reused; HTTP/3 uses QUIC over UDP.
 </details>
 
-[← Previous lesson](01-network-basics-topologies.md) · [Course index](../README.md)
+[← Previous lesson](01-network-basics-topologies.md) · [Course index](../README.md) · [Next lesson →](03-mac-ethernet-arp.md)

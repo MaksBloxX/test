@@ -127,4 +127,4 @@ Connected port ও dynamic MAC entry দেখুন। PC-তে `ipconfig`-এ
 না। বিদ্যমান connection পুনর্ব্যবহার হতে পারে; HTTP/3 আবার QUIC over UDP ব্যবহার করে।
 </details>
 
-[← আগের অধ্যায়](01-network-basics-topologies.md) · [কোর্স সূচি](../README.md)
+[← আগের অধ্যায়](01-network-basics-topologies.md) · [কোর্স সূচি](../README.md) · [পরের অধ্যায় →](03-mac-ethernet-arp.md)
