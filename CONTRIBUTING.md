@@ -61,16 +61,13 @@ python3 scripts/lab_writer.py problem --num 10 --title "তোমার সম�
 python3 scripts/diagram_generator.py --check
 python3 scripts/capstone_config_generator.py --check  # v4 plan/config/SVG; PT test নয়
 python3 scripts/repo_doctor.py --strict
-# English/GIF বদলালে Python 3.11+ দিয়ে অতিরিক্ত:
+# English/GIF/portal বদলালে Python 3.11+ দিয়ে অতিরিক্ত:
 python3 -m pip install -r requirements-docs.txt
 python3 scripts/english_track_generator.py --check
 python3 scripts/gif_walkthrough_generator.py --check
 python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 scripts/portal_docs.py && python3 -m mkdocs build --strict -f mkdocs.yml
 ```
-সব offline পরীক্ষা সফল এবং বর্তমান `96/96`-এর মতো ছবি/লিংক কভারেজ হলে Commit করে Pull Request খুলে দাও। **এগুলো Cisco PT-তে run/ping/failover নয়**; নতুন `.pkt`/feature claim করলে আসল project, version, [N01–F08-এর actual evidence](capstone/VERIFICATION.md) চাই। নতুন `.md` যোগ হলে মোট সংখ্যা বাড়বে। 🎉
+সব offline পরীক্ষা সফল এবং বর্তমান `96/96`-এর মতো ছবি/লিংক কভারেজ হলে Commit করে Pull Request খুলে দাও। **এগুলো Cisco PT-তে run/ping/failover নয়**; নতুন `.pkt`/feature claim করলে আসল project, version, [N01–F08-এর actual evidence](capstone/VERIFICATION.md) চাই। নতুন `.md` যোগ হলে মোট সংখ্যা বাড়বে; [পোর্টাল প্রকাশের ধাপ](PORTAL.md) দেখো। 🎉
 
-রিপোজিটরির পুরোনো পরিবর্তনের তালিকা: [Rename map](RENAME-MAP.md)।
-
-শেখার ক্রমের লিংক ও বিষয় যাচাই: [`tests/test_learning_path.py`](tests/test_learning_path.py)।
-
-v2 lesson-এর দ্বিভাষিক যাচাই: [`tests/test_v2_course.py`](tests/test_v2_course.py)।
+নতুন দ্বিভাষিক অধ্যায় পরীক্ষা: [`tests/test_v2_course.py`](tests/test_v2_course.py)।

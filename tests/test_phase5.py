@@ -171,10 +171,18 @@ class PhaseFiveOfflineTests(unittest.TestCase):
             self.assertIn(required, topology)
 
     def test_v4_navigation_catalogues_and_ci_checks_are_wired(self) -> None:
+        nav = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        for page in ("capstone/README.md", "en/capstone/README.md", "capstone/VERIFICATION.md",
+                     "pkt-files/capstone/README.md"):
+            self.assertIn(page, nav)
+            self.assertIn(page, (ROOT / "PORTAL.md").read_text(encoding="utf-8"))
         for name in ("capstone-v4-sites.svg", "capstone-v4-paths.svg"):
             self.assertIn(name, (ROOT / "assets/diagrams/README.md").read_text(encoding="utf-8"))
         self.assertIn("capstone_config_generator.py --check",
+                      (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8"))
+        self.assertIn("capstone_config_generator.py --check",
                       (ROOT / ".github/workflows/repo-check.yml").read_text(encoding="utf-8"))
+        self.assertIn("count < 96", (ROOT / "scripts/portal_docs.py").read_text(encoding="utf-8"))
         self.assertIn("capstone/README.md", (ROOT / "pkt-files/README.md").read_text(encoding="utf-8"))
         self.assertIn("[ ] **Native Packet Tracer `.pkt`", (ROOT / "ROADMAP.md").read_text(encoding="utf-8"))
 
