@@ -72,3 +72,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 রিপোজিটরির পুরোনো পরিবর্তনের তালিকা: [Rename map](RENAME-MAP.md)।
 
 শেখার ক্রমের লিংক ও বিষয় যাচাই: [`tests/test_learning_path.py`](tests/test_learning_path.py)।
+
+v2 lesson-এর দ্বিভাষিক যাচাই: [`tests/test_v2_course.py`](tests/test_v2_course.py)।

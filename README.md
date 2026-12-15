@@ -4,6 +4,8 @@
 
 A bilingual learning resource from networking fundamentals to hands-on labs and projects. Read on GitHub or download the repository for local use.
 
+**[v2 প্রথম অধ্যায় / v2 first lesson](course/README.md)** — নতুন পূর্ণাঙ্গ কোর্সের কাজ চলছে।
+
 **[বই পড়া শুরু করুন / Start the course book](COURSE.md)** — অধ্যায় ১ থেকে শেষ পর্যন্ত ধারাবাহিকভাবে পড়ুন।
 
 ## শুরু করার আগে / Before you begin
