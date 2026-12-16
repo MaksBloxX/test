@@ -176,4 +176,4 @@ Switch-এ `show interfaces trunk`।
 না; সাধারণ 802.1Q trunk-এ native VLAN traffic ডিফল্টভাবে untagged হতে পারে।
 </details>
 
-[← আগের অধ্যায়](12-vlan-fundamentals.md) · [কোর্স সূচি](../README.md)
+[← আগের অধ্যায়](12-vlan-fundamentals.md) · [কোর্স সূচি](../README.md) · [পরের অধ্যায় →](14-switching-stp-etherchannel.md)
