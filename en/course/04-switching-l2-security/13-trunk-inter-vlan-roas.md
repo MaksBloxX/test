@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/04-switching-l
 **Module:** 04 — Switching and Layer 2 Security  
 **Time:** About 90 minutes  
 **Prerequisites:** [VLAN Fundamentals](12-vlan-fundamentals.md), [Router CLI](../03-cli-core-services/08-router-cli-basics.md)  
-**Lab file:** [Trunk and inter-VLAN `.pkt`](../../../pkt-files/labs/lesson-06-trunk-inter-vlan.pkt); its ports/IPs may differ if you build the topology below.
+**Lab file:** [Trunk and inter-VLAN `.pkt`](../../../labs/pkt/labs/lesson-06-trunk-inter-vlan.pkt); its ports/IPs may differ if you build the topology below.
 
 ## Learning objectives
 
@@ -152,6 +152,127 @@ PC0 recognizes that PC1 is on another subnet and sends a frame to its gateway. S
 - **Cross-VLAN ping fails:** Check both PC gateways, routing table and gateway pings in both directions; inspect ACLs if present.
 - **Trunk is not up:** Check ports/cables, trunk mode on both sides, native VLAN and switch-model command support.
 - This lab has no external network or internet route; successful inter-VLAN ping does not prove internet access.
+
+## Additional lab: trunk allowed-VLAN fault
+
+This section applies only to the **two-switch ROAS topology** above, not the single-switch office lab below. Save a separate baseline `.pkt` copy. First verify VLANs 10/20 on SW1 G0/2 ↔ SW2 G0/1 and SW2 G0/2 ↔ R1 G0/0 trunks, VLAN existence on both switches, PC0/PC1 gateways and inter-VLAN ping in both directions. Record `show interfaces trunk` and `show vlan brief` on both switches.
+
+Only on the isolated copy, remove VLAN 10 from **SW1 G0/2**:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/2
+ switchport trunk allowed vlan remove 10
+end
+show interfaces trunk
+```
+
+Inspect allowed and forwarding VLAN lists on both switch ends. From PC0 (VLAN 10 on SW1), ping to gateway `192.168.10.1` and PC1 `192.168.20.10` may fail as expected; PC1's ping to its own gateway `192.168.20.1` may still work because that path does not cross the SW1–SW2 link. Ping failure alone does not prove root cause: compare trunk lists with the baseline.
+
+**Restore only the removed VLAN:** on SW1:
+
+```text
+configure terminal
+interface gigabitEthernet 0/2
+ switchport trunk allowed vlan add 10
+end
+show interfaces trunk
+```
+
+Verify VLANs 10 and 20 are again expected allowed/forwarding and retest gateways and inter-VLAN ping in both directions. `add`/`remove` modify part of the list; `switchport trunk allowed vlan 10,20` can replace the entire allowed list. On real networks, complete baseline, authorization and rollback planning are essential before changes. Commands and convergence vary by simulator/version; this lab has not been run here.
+
+## Integrated lab: VLAN, DHCP, DNS and HTTP office
+
+This uses a **separate topology and address plan** from the preceding lab; do not mix the configurations. Use router R1, switch SW1, PC0, PC1 and Server0. The scenario from the earlier [office project](../../lessons/08-final-project.md) is incorporated here; alternatively open the retained [Packet Tracer file](../../../labs/pkt/labs/lesson-08-final-project.pkt) and first inspect its actual state and ports. Build and test the steps below yourself.
+
+```text
+ R1 G0/0 -- trunk -- G0/1 SW1
+                         |-- Fa0/1 PC0     VLAN 10, DHCP
+                         |-- Fa0/2 PC1     VLAN 20, DHCP
+                         `-- Fa0/3 Server0 VLAN 10, 192.168.10.100
+```
+
+| Device | IP / mask | Gateway / DNS |
+| --- | --- | --- |
+| R1 G0/0.10 | `192.168.10.1/24` | VLAN 10 gateway |
+| R1 G0/0.20 | `192.168.20.1/24` | VLAN 20 gateway |
+| PC0 / PC1 | DHCP, VLAN 10 / 20 respectively | `.10.1` / `.20.1`; DNS `192.168.10.100` |
+| Server0 | `192.168.10.100/24` static | gateway `192.168.10.1`, DNS `192.168.10.100` |
+
+Connect PC and server FastEthernet to the specified SW1 access ports and R1 G0/0 to SW1 G0/1 with copper straight-through cables; check interface names for your model. On **SW1 CLI**:
+
+```text
+enable
+configure terminal
+hostname SW1
+vlan 10
+ name CSE
+ exit
+vlan 20
+ name EEE
+ exit
+interface fastEthernet 0/1
+ switchport mode access
+ switchport access vlan 10
+ exit
+interface fastEthernet 0/2
+ switchport mode access
+ switchport access vlan 20
+ exit
+interface fastEthernet 0/3
+ switchport mode access
+ switchport access vlan 10
+ exit
+interface gigabitEthernet 0/1
+ switchport mode trunk
+ exit
+end
+copy running-config startup-config
+show vlan brief
+show interfaces trunk
+```
+
+On **R1 CLI**, for exactly this isolated lab plan:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ no shutdown
+ exit
+interface gigabitEthernet 0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ exit
+interface gigabitEthernet 0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.100
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp pool VLAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.10.100
+ exit
+ip dhcp pool VLAN20
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.10.100
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+show ip dhcp binding
+show ip dhcp pool
+```
+
+Accept the default filename at both save prompts. Under Server0 → **Desktop → IP Configuration**, set the static values in the table; under **Services → DNS → On**, add A record `www.office.local` → `192.168.10.100`. Turn **Services → HTTP → On** and optionally add your own lab heading to `index.html`. Select **Desktop → IP Configuration → DHCP** on both PCs. After exclusions, leases may commonly start at `.10.101` and `.20.11`, but prior leases or simulator behavior can change them; check the actual values with `ipconfig`.
+
+From PC0 `ping 192.168.10.1`, from PC1 `ping 192.168.20.1`, and from both PCs `ping 192.168.10.100` and each other's **actual DHCP addresses**. In both browsers test `http://192.168.10.100` and `http://www.office.local`. If the IP site works but the name does not, inspect client DNS, DNS service and A record; if neither works, check IP/gateway, trunk, tags and HTTP service. For a new site, check its DNS record and corresponding server's HTTP separately. The first ping can time out during ARP; do not use an exact TTL as the only success criterion. Saving configuration is for reboot persistence; it does not fix currently incorrect routing. No Packet Tracer results here have been run and confirmed.
 
 ## 5. Quiz
 

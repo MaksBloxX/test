@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/04
 **মডিউল:** ০৪ — Switching ও Layer 2 Security  
 **সময়:** প্রায় ৯০ মিনিট  
 **পূর্বশর্ত:** [VLAN Fundamentals](12-vlan-fundamentals.md), [Router CLI](../03-cli-core-services/08-router-cli-basics.md)  
-**ল্যাব ফাইল:** [Trunk ও inter-VLAN `.pkt`](../../pkt-files/labs/lesson-06-trunk-inter-vlan.pkt); নিচের topology নিজে তৈরি করলে ফাইলের port/IP ভিন্ন হতে পারে।
+**ল্যাব ফাইল:** [Trunk ও inter-VLAN `.pkt`](../../labs/pkt/labs/lesson-06-trunk-inter-vlan.pkt); নিচের topology নিজে তৈরি করলে ফাইলের port/IP ভিন্ন হতে পারে।
 
 ## শেখার লক্ষ্য
 
@@ -152,6 +152,127 @@ PC0 বুঝবে PC1 অন্য subnet-এ; সে gateway-তে frame প
 - **Cross-VLAN ping ব্যর্থ:** দুই PC gateway, routing table এবং দুই দিকের gateway ping পরীক্ষা করুন; ACL থাকলে সেটিও দেখুন।
 - **Trunk up নয়:** port/cable, উভয় প্রান্তে trunk mode, native VLAN ও switch model-এর command support যাচাই করুন।
 - এই lab-এ কোনো বাহ্যিক network বা internet route নেই; inter-VLAN ping সফল হওয়া internet access প্রমাণ করে না।
+
+## অতিরিক্ত lab: trunk allowed VLAN fault
+
+এই section শুধু উপরের **দুই-switch ROAS topology**-র জন্য, নিচের single-switch office lab-এর জন্য নয়। একটি আলাদা baseline `.pkt` copy save করুন। SW1 G0/2 ↔ SW2 G0/1 এবং SW2 G0/2 ↔ R1 G0/0 trunk-এ VLAN 10/20, উভয় switch-এ VLAN existence, PC0/PC1 gateway এবং উভয় দিকের inter-VLAN ping আগে যাচাই করুন। `show interfaces trunk` ও `show vlan brief` দুই switch-এ রেকর্ড করুন।
+
+শুধু বিচ্ছিন্ন copy-তে **SW1 G0/2** থেকে VLAN 10 অপসারণ করুন:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/2
+ switchport trunk allowed vlan remove 10
+end
+show interfaces trunk
+```
+
+SW1/SW2 উভয় প্রান্তের allowed ও forwarding VLAN তালিকা দেখুন। PC0 (VLAN 10, SW1) থেকে gateway `192.168.10.1` এবং PC1 `192.168.20.10` ping প্রত্যাশিতভাবে ব্যর্থ হতে পারে; PC1 থেকে নিজের gateway `192.168.20.1` এখনও চলতে পারে কারণ তার path এই SW1–SW2 link পার হয় না। একা ping failure root cause প্রমাণ করে না: trunk তালিকা ও baseline মিলান।
+
+**Restore শুধুই বাদ দেওয়া VLAN:** SW1-এ:
+
+```text
+configure terminal
+interface gigabitEthernet 0/2
+ switchport trunk allowed vlan add 10
+end
+show interfaces trunk
+```
+
+VLAN 10 ও 20 আবার expected allowed/forwarding কি না এবং উভয় দিকের gateway ও inter-VLAN ping দেখুন। `add`/`remove` তালিকার অংশ বদলায়; `switchport trunk allowed vlan 10,20` পুরো allowed list replace করতে পারে। বাস্তব network-এ যেকোনো change-এর আগে সম্পূর্ণ baseline, অনুমতি ও rollback পরিকল্পনা অপরিহার্য। Simulator/version অনুযায়ী command ও convergence ভিন্ন হতে পারে; এই lab এখানে চালানো হয়নি।
+
+## Integrated lab: VLAN, DHCP, DNS ও HTTP অফিস
+
+এটি আগের lab থেকে **আলাদা topology ও address plan**; দুইটি config মিশিয়ে দেবেন না। একটি router R1, switch SW1, PC0, PC1 ও Server0 ব্যবহার করুন। পুরোনো [office project](../../lessons/08-final-project.md)-এর scenario এখানে অন্তর্ভুক্ত; চাইলে সংরক্ষিত [Packet Tracer file](../../labs/pkt/labs/lesson-08-final-project.pkt) খুলে আগে তার প্রকৃত অবস্থা ও port মিলিয়ে নিন। নিচের build নিজে চালিয়ে পরীক্ষা করুন।
+
+```text
+ R1 G0/0 -- trunk -- G0/1 SW1
+                         |-- Fa0/1 PC0     VLAN 10, DHCP
+                         |-- Fa0/2 PC1     VLAN 20, DHCP
+                         `-- Fa0/3 Server0 VLAN 10, 192.168.10.100
+```
+
+| Device | IP / mask | Gateway / DNS |
+| --- | --- | --- |
+| R1 G0/0.10 | `192.168.10.1/24` | VLAN 10 gateway |
+| R1 G0/0.20 | `192.168.20.1/24` | VLAN 20 gateway |
+| PC0 / PC1 | DHCP, যথাক্রমে VLAN 10 / 20 | `.10.1` / `.20.1`; DNS `192.168.10.100` |
+| Server0 | `192.168.10.100/24` static | gateway `192.168.10.1`, DNS `192.168.10.100` |
+
+PC ও server-এর FastEthernet থেকে নির্দেশিত SW1 access port এবং R1 G0/0 থেকে SW1 G0/1-এ copper straight-through সংযোগ দিন; model অনুযায়ী interface নাম যাচাই করুন। **SW1 CLI**-তে:
+
+```text
+enable
+configure terminal
+hostname SW1
+vlan 10
+ name CSE
+ exit
+vlan 20
+ name EEE
+ exit
+interface fastEthernet 0/1
+ switchport mode access
+ switchport access vlan 10
+ exit
+interface fastEthernet 0/2
+ switchport mode access
+ switchport access vlan 20
+ exit
+interface fastEthernet 0/3
+ switchport mode access
+ switchport access vlan 10
+ exit
+interface gigabitEthernet 0/1
+ switchport mode trunk
+ exit
+end
+copy running-config startup-config
+show vlan brief
+show interfaces trunk
+```
+
+**R1 CLI**-তে, ঠিক এই বিচ্ছিন্ন lab plan অনুযায়ী:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ no shutdown
+ exit
+interface gigabitEthernet 0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ exit
+interface gigabitEthernet 0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.100
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp pool VLAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.10.100
+ exit
+ip dhcp pool VLAN20
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.10.100
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+show ip dhcp binding
+show ip dhcp pool
+```
+
+উভয় save prompt-এ default filename গ্রহণ করুন। Server0 → **Desktop → IP Configuration**-এ table-এর static মান দিন; **Services → DNS → On** করে A record `www.office.local` → `192.168.10.100` যোগ করুন। **Services → HTTP → On** করে `index.html`-এ নিজস্ব পরীক্ষামূলক শিরোনাম রাখতে পারেন। দুই PC-র **Desktop → IP Configuration → DHCP** নির্বাচন করুন। Exclusion-এর পরে সাধারণত `.10.101` ও `.20.11` থেকে lease পাওয়া যেতে পারে, কিন্তু পূর্বের lease বা simulator behavior অনুযায়ী address বদলাতে পারে; `ipconfig`-এ প্রকৃত মান দেখুন।
+
+PC0 থেকে `ping 192.168.10.1`, PC1 থেকে `ping 192.168.20.1`, দুই PC থেকে `ping 192.168.10.100` ও একে অপরের **প্রকৃত DHCP address**-এ ping করুন। দুই browser-এ `http://192.168.10.100` এবং `http://www.office.local` পরীক্ষা করুন। IP দিয়ে site চললেও নাম না চললে client DNS, DNS service ও A record দেখুন; দুটিই না চললে IP/gateway, trunk, tag ও HTTP service যাচাই করুন। নতুন site যোগ করলে তার DNS record ও সংশ্লিষ্ট server-এর HTTP আলাদাভাবে যাচাই করুন। প্রথম ping ARP-এ timeout হতে পারে; exact TTL-কে সফলতার একমাত্র মানদণ্ড ধরবেন না। Save করা configuration reboot-এর জন্য; এটি বর্তমানে ভুল routing নিজে ঠিক করে না। কোনো Packet Tracer ফল এখানে চালিয়ে নিশ্চিত করা হয়নি।
 
 ## ৫. কুইজ
 

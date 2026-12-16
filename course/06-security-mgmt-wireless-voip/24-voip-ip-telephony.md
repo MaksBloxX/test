@@ -131,6 +131,32 @@ Fa0/0 ও subinterface status এবং phone-গুলোর `192.168.20.21` �
 4. Phone screen-এ প্রকৃত `1001` ও `1002` কোনটিতে register হয়েছে দেখুন। `1001` থেকে `1002` dial করে ring/connected state এবং বিপরীত দিকের call পরীক্ষা করুন। Packet Tracer-এ বাস্তব audio বা PSTN connectivity দাবি করবেন না।
 5. Optional PC0-তে table অনুযায়ী static IP/mask/gateway দিন এবং `ping 192.168.10.1` চালান। Phone call সফল হওয়া data VLAN ping সফলতার প্রমাণ নয়।
 
+## অতিরিক্ত lab: registration ও call আলাদা করে পরীক্ষা
+
+উপরের voice lab-এর একটি saved `.pkt` copy ব্যবহার করুন। DHCP ও CME একসঙ্গে R1-এ বলে এখানে gateway এবং option 150 দুটিই `192.168.20.1`; অন্য topology-তে তারা আলাদা হতে পারে। দুই phone-এর Switch port, adapter, SW1 Fa0/1–2 voice VLAN 20 এবং trunk-এর VLAN 10/20 প্রথমে যাচাই করুন। এই test real telephone বা PSTN নয়।
+
+| ধাপ | পরীক্ষা | নথিবদ্ধ করার ফল |
+| --- | --- | --- |
+| 1. Power ও link | দুই phone display/link, SW1 `show interfaces trunk` | কোন phone চালু, trunk-এ VLAN 20 আছে কি না |
+| 2. DHCP | R1 `show ip dhcp binding`; phone display/menu | Voice subnet lease ও IP; `.21` নির্দিষ্ট phone-এর জন্য নিশ্চিত নয় |
+| 3. TFTP/CME | R1 `show running-config`; `option 150 ip 192.168.20.1`, `ip source-address` | Pool ও CME source সঠিক কি না |
+| 4. Registration | Phone display-তে extension; device সমর্থন করলে `show ephone` | কোন phone-এ `1001`, কোনটিতে `1002` |
+| 5. Call | `1001`-ধারী ফোন থেকে `1002` ডায়াল ও answer; বিপরীত দিকেও | Ring ও connected state, সময় ও ব্যর্থতা |
+| 6. Data control | Phone-এর PC port-এ static PC থেকে `ping 192.168.10.1` | আলাদাভাবে data VLAN path |
+
+Phone IP পেলেও extension না এলে pool-এর `option 150`, voice VLAN tagging, CME `max-ephones`, `max-dn`, directory number ও command support দেখুন; configuration বদলের পরে registration-এর সময় দিন। Call না হলে display-তে actual extension ও দুই দিকের registration আগে দেখুন। PC ping ব্যর্থ হলে voice registration সফলতার ওপর নির্ভর না করে access VLAN 10, trunk, PC mask/gateway দেখুন। **Voice VLAN-কে সাধারণ trunk port ধরে নতুন config বসাবেন না।**
+
+R1-এ diagnostics চালান; প্রথম তিনটি স্বাভাবিক IOS command, পরেরটি model-specific:
+
+```text
+show ip interface brief
+show ip dhcp binding
+show running-config
+show ephone
+```
+
+`show ephone` বা CME command অসমর্থিত হলে ফোনের GUI ও বাকি evidence দিয়ে সীমিত যাচাই করুন; unsupported-কে pass লিখবেন না। উভয় ফোনের display ও ring/answer test না করে call সফল দাবি করবেন না। এখানে Packet Tracer চালানো হয়নি।
+
 ## ৬. সমস্যা সমাধান
 
 - **Phone screen বন্ধ:** power adapter, switch link এবং phone-এর সঠিক physical port দেখুন।

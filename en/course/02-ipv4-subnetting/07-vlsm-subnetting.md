@@ -103,6 +103,28 @@ python3 scripts/subnet_calculator.py --vlsm 192.168.10.0/24 --departments "Offic
 
 The calculator helps validate an IP plan; it does not configure routers or prove a Packet Tracer lab succeeded.
 
+## Additional practice: VLSM plan for five subnets
+
+From `172.16.4.0/24`, the total usable interface requirements are 100, 50, 20, 10 and 2 for a WAN. Each requirement includes its gateway interface; place each new subnet on **its own valid boundary**, not simply wherever the previous one ends. One possible largest-first plan:
+
+| Purpose | Required | Network / prefix | Usable | Broadcast |
+| --- | --- | --- | --- | --- |
+| Office | 100 | `172.16.4.0/25` | `.1–.126` | `.127` |
+| Lab | 50 | `172.16.4.128/26` | `.129–.190` | `.191` |
+| Staff | 20 | `172.16.4.192/27` | `.193–.222` | `.223` |
+| Management | 10 | `172.16.4.224/28` | `.225–.238` | `.239` |
+| WAN | 2 | `172.16.4.240/30` | `.241–.242` | `.243` |
+
+Possible gateways are Office `.1`, Lab `.129`, Staff `.193`, Management `.225`; WAN `.241` and `.242` can be the two router interfaces. These are examples, not the only valid choices. Independently check that every subnet is within the parent `/24`, none overlaps and each has sufficient capacity. `.244–.255` remains but is **not one specific CIDR subnet**. Do not assume all remaining addresses form a new `/28`: its boundary `.240` is already in use.
+
+Compare the plan with the calculator in a terminal:
+
+```text
+python3 tools/subnet_calculator.py --vlsm 172.16.4.0/24 --departments "Office:100,Lab:50,Staff:20,Management:10,WAN:2"
+```
+
+If implementing this plan in a separate lab, verify each LAN's mask and gateway, the WAN `/30`, forward and return routes on both routers and ping in each direction. This calculation is not proof of a simulator run or routing.
+
 ## 5. Quiz
 
 <details><summary>1. What conventional subnet is sufficient for 25 usable addresses?</summary>

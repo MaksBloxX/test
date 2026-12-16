@@ -136,6 +136,89 @@ If the LAN interface remains up while the active router's WAN/upstream link fail
 
 The [existing English HSRP guide](../../lessons/17-hsrp-gateway-redundancy.md) describes an example with separate upstream links for R1 and R2 and an R3 test target. If building it, separately verify interfaces, forward and return routes and **which failure was actually induced**. VIP ping alone does not prove upstream failover.
 
+### Extended lab: two paths to R3 and WAN tracking
+
+Save a separate copy of the previous baseline `.pkt`. Add R3 (1941) and connect R1 G0/1 ↔ R3 G0/0 and R2 G0/1 ↔ R3 G0/1; match Ethernet cables and ports to your model. Keep PC0 and the HSRP LAN unchanged. R3's loopback is only an isolated test target, not the real Internet.
+
+```text
+                         10.0.13.0/30
+PC0 -- SW1 -- R1 G0/1 .1 ------------- .2 G0/0 R3 -- Lo0 198.51.100.10/32
+         `--- R2 G0/1 .1 ------------- .2 G0/1 R3
+                         10.0.23.0/30
+```
+
+On **R1**, add its WAN and test default route:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/1
+ ip address 10.0.13.1 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 10.0.13.2
+end
+show ip interface brief
+show ip route
+```
+
+On **R2**, add its WAN, default route and R2 preempt (R2 preempt was absent in the original baseline):
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ standby 1 preempt
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 10.0.23.2
+end
+show ip interface brief
+show ip route
+```
+
+On **R3**, configure the two separate links, test loopback and two return paths to the LAN:
+
+```text
+enable
+configure terminal
+hostname R3
+interface gigabitEthernet 0/0
+ ip address 10.0.13.2 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+ exit
+interface loopback 0
+ ip address 198.51.100.10 255.255.255.255
+ exit
+ip route 192.168.50.0 255.255.255.0 10.0.13.1
+ip route 192.168.50.0 255.255.255.0 10.0.23.1
+end
+show ip interface brief
+show ip route 192.168.50.0
+```
+
+Record a baseline with `show standby brief` on both gateway routers, `show ip route` on all routers and `ping 192.168.50.1` and `ping 198.51.100.10` from PC0. Both equal-cost return routes on R3 may be used; do not assume results without checking actual routes and ping. In Packet Tracer **power R1 completely off** and, after convergence, retest R2 Active, R3's R2 return path and both pings. Power R1 back on and run new tests after preemption. Shutting only R1's LAN can blackhole return packets sent to its still-up WAN from R3.
+
+**Optional WAN-only test:** first restore normal R1/R2 state. If supported by the model/IOS, add tracking only on R1's LAN interface:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ standby 1 track gigabitEthernet 0/1 30
+end
+show standby
+```
+
+R1 priority is `120`; if G0/1 goes down, decrement 30 → `90`. With R2 priority `100` and preempt enabled above, R2 may attempt to become Active. On a separate lab copy issue `shutdown` on R1 G0/1; after convergence inspect `show standby` on both routers, `show ip route 192.168.50.0` on R3 and remote ping from the PC. Restore R1 G0/1 with `no shutdown` and retest state and ping. Interface tracking alone cannot detect a failure beyond a WAN link that remains up. If the command is unsupported, record `% Invalid input` and skip the tracking test. All results are expectations—Packet Tracer has not been run here.
+
 ## 6. Troubleshooting
 
 - **Both routers active:** Check LAN links/VLAN, matching group and VIP, HSRP version and HSRP communication between routers.

@@ -103,6 +103,28 @@ python3 scripts/subnet_calculator.py --vlsm 192.168.10.0/24 --departments "Offic
 
 Calculator IP plan যাচাই করতে সাহায্য করে; এটি router configure করে না বা Packet Tracer lab সফল হওয়ার প্রমাণ নয়।
 
+## অতিরিক্ত অনুশীলন: পাঁচ subnet-এর VLSM plan
+
+`172.16.4.0/24` থেকে মোট usable interface চাহিদা যথাক্রমে 100, 50, 20, 10 ও WAN-এ 2। প্রতিটি গণনায় gateway interface অন্তর্ভুক্ত; নতুন subnet-কে আগেরটির শেষে নয়, **নিজস্ব বৈধ boundary**-তে বসান। একটি সম্ভাব্য বড়-থেকে-ছোট plan:
+
+| কাজ | প্রয়োজন | Network / prefix | Usable | Broadcast |
+| --- | --- | --- | --- | --- |
+| Office | 100 | `172.16.4.0/25` | `.1–.126` | `.127` |
+| Lab | 50 | `172.16.4.128/26` | `.129–.190` | `.191` |
+| Staff | 20 | `172.16.4.192/27` | `.193–.222` | `.223` |
+| Management | 10 | `172.16.4.224/28` | `.225–.238` | `.239` |
+| WAN | 2 | `172.16.4.240/30` | `.241–.242` | `.243` |
+
+Office gateway `.1`, Lab gateway `.129`, Staff `.193`, Management `.225` হতে পারে; WAN-এ `.241` ও `.242` দুই router interface। এগুলো উদাহরণ, একমাত্র বৈধ পছন্দ নয়। প্রতিটি subnet parent `/24`-এর ভেতরে, পরস্পর overlap করে না, প্রতিটির capacity যথেষ্ট—আলাদাভাবে যাচাই করুন। `.244–.255` অবশিষ্ট, কিন্তু সেটি **একটি নির্দিষ্ট CIDR subnet নয়**। সব অবশিষ্ট IP একসঙ্গে নতুন /28 ধরে নেওয়া যাবে না: তার পরবর্তী boundary `.240` ইতিমধ্যে ব্যবহৃত।
+
+Terminal-এ উপরের plan calculator-এর সঙ্গে মিলান:
+
+```text
+python3 tools/subnet_calculator.py --vlsm 172.16.4.0/24 --departments "Office:100,Lab:50,Staff:20,Management:10,WAN:2"
+```
+
+আলাদা lab-এ এই plan বাস্তবায়ন করলে প্রতি LAN-এর উপযুক্ত mask ও gateway, WAN-এর `/30`, দুই router-এর forward ও return route এবং প্রতিটি দিকের ping যাচাই করুন। এই হিসাব simulator run বা routing-এর প্রমাণ নয়।
+
 ## ৫. কুইজ
 
 <details><summary>১. ২৫টি usable address-এর জন্য কোন সাধারণ subnet যথেষ্ট?</summary>

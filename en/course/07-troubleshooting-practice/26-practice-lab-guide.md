@@ -135,4 +135,4 @@ Communication fails if the request arrives but the reply has no path back.
 No; verify the HTTP service and browser test separately.
 </details>
 
-[← Previous lesson](25-troubleshooting-methodology.md) · [Course index](../README.md)
+[← Previous lesson](25-troubleshooting-methodology.md) · [Course index](../README.md) · [Next lesson →](27-broken-labs-challenge.md)

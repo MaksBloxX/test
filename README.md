@@ -1,3 +1,11 @@
+Language: **বাংলা (Default)** | [Switch to English](README.en.md)
+
+> [CLI cheat sheet](reference/v2/cli-cheatsheet.md) · [Tools](tools/README.md)
+
+> [Lab রিসোর্স](labs/README.md) — migration চলাকালে নতুন কাঠামোতে staged copy।
+
+> **v2 কোর্স:** [৩০ অধ্যায়ের খসড়া](course/README.md) · [৩০ দিনের রোডম্যাপ](ROADMAP.v2.md)। পুরোনো বিষয়ের পূর্ণ migration ও যাচাই এখনও চলছে।
+
 <div align="center">
 
 # 🌐 Cisco Packet Tracer Lab

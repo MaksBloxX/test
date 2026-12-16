@@ -100,6 +100,17 @@ Connected port ও dynamic MAC entry দেখুন। PC-তে `ipconfig`-এ
 - **IP-তে কাজ করে, নাম চলে না:** PC-এর DNS address, server-এর DNS service ও A record যাচাই করুন।
 - **নাম resolve হয়, page আসে না:** server-এর HTTP service, IP reachability এবং browser URL দেখুন। একই subnet-এর এই lab-এ router বা gateway দিয়ে সমস্যা সমাধানের চেষ্টা করবেন না।
 
+## অতিরিক্ত lab: একই browser সমস্যায় layer ধরে diagnosis
+
+উপরের PC–switch–Server0 topology সচল করে আলাদা `.pkt` copy save করুন। প্রথমে PC0 থেকে server IP ping, `http://192.168.10.20` এবং `http://lab.example.test`-এর প্রকৃত baseline রেকর্ড করুন। দুইটি fault **একবারে একটি করে** শুধু বিচ্ছিন্ন lab-এ দিন এবং প্রতিবার restore করুন।
+
+| Fault | পরীক্ষা | সম্ভাব্য ব্যাখ্যা |
+| --- | --- | --- |
+| PC0-তে DNS server IP সাময়িক ভুল বা খালি | IP URL ও name URL আলাদাভাবে খুলুন; client DNS ও Server0 A record দেখুন | IP URL চললেও name fail হলে DNS path/configuration আলাদা করে যাচাই করুন। |
+| DNS ঠিক রেখে Server0 → Services → HTTP Off | IP ও name URL আবার পরীক্ষা করুন; DNS service/A record এবং HTTP toggle দেখুন | Name resolution থাকলেও application service বন্ধ থাকতে পারে। |
+
+প্রথম fault-এর পরে PC DNS `192.168.10.20` ফিরিয়ে name URL retest; দ্বিতীয় fault-এর পরে HTTP On করে দুই URL retest করুন। Cache বা পুরোনো browser connection ফল প্রভাবিত করতে পারে; নতুন request এবং Simulation mode-এ DNS/TCP/HTTP event দেখুন। Ping ব্যর্থ হলেই HTTP অবশ্যই ব্যর্থ—এমন নয়, কারণ ICMP filter হতে পারে। কোনো এক layer-এর উপসর্গ একা root cause প্রমাণ নয়; source, পরিবর্তন, expected বনাম actual ও recovery লিখুন। Packet Tracer এখানে চালানো হয়নি।
+
 ## ৬. নিজেকে যাচাই করুন
 
 <details><summary>১. OSI ও TCP/IP কি একই সংখ্যক layer ব্যবহার করে?</summary>

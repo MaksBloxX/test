@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/03-cli-core-se
 **Module:** 03 — Cisco CLI and Core Services  
 **Time:** About 75 minutes  
 **Prerequisites:** [Router CLI and the first LAN lab](08-router-cli-basics.md)  
-**Lab file:** [DHCP `.pkt`](../../../pkt-files/labs/lesson-03-dhcp.pkt); alternatively build the topology below.
+**Lab file:** [DHCP `.pkt`](../../../labs/pkt/labs/lesson-03-dhcp.pkt); alternatively build the topology below.
 
 ## Learning objectives
 
@@ -112,6 +112,68 @@ ip helper-address 192.168.20.10
 ```
 
 On IOS, `ip helper-address` can relay other UDP broadcasts by default as well as DHCP; consider security and device documentation on a real network.
+
+### Hands-on relay lab: DHCP server on another subnet
+
+This is a **separate topology** from the local-DHCP lab above. Use two 1941 routers, one switch and PC0. Connect R1 G0/0 → switch → PC0; R1 G0/1 → R2 G0/0. Check ports and cables for your model. R2 is the DHCP server here; this is not the first lab's router pool.
+
+```text
+PC0 (DHCP) -- SW1 -- R1 G0/0 .1      R1 G0/1 .1 ---- .2 R2 G0/0
+                     192.168.10.0/24      192.168.20.0/24       DHCP pool: 192.168.10.0/24
+```
+
+| Device | Interface / address | Role |
+| --- | --- | --- |
+| PC0 | DHCP | Obtains a lease from `192.168.10.0/24` |
+| R1 | G0/0 `192.168.10.1/24` | Client gateway and relay |
+| R1 | G0/1 `192.168.20.1/24` | Direct connection toward R2 |
+| R2 | G0/0 `192.168.20.2/24` | Remote DHCP server and return route |
+
+First configure helper on the client-facing interface from **R1 CLI**:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.10.1 255.255.255.0
+ ip helper-address 192.168.20.2
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+ exit
+end
+show ip interface brief
+ping 192.168.20.2
+```
+
+Then configure the remote client-subnet pool and return route toward R1 on **R2 CLI**:
+
+```text
+enable
+configure terminal
+hostname R2
+interface gigabitEthernet 0/0
+ ip address 192.168.20.2 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp pool REMOTE
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ exit
+ip route 192.168.10.0 255.255.255.0 192.168.20.1
+end
+show ip interface brief
+show ip route
+show ip dhcp pool
+```
+
+R1's first ping can fail while R2 is not yet configured; repeat it after configuring R2. On PC0 select **Desktop → IP Configuration → DHCP**, then run `ipconfig` in Command Prompt. Expect a lease in `192.168.10.0/24` outside `.1–.20`, with gateway `192.168.10.1`. Do not assume a specific lease number; it can vary with prior leases or simulator version. Inspect `show ip dhcp binding` and `show ip dhcp pool` on R2 and `show running-config` and `show ip interface brief` on R1. From PC0, ping the gateway and `192.168.20.2`. If successful, save with `copy running-config startup-config` on both routers.
+
+The relay receives the client broadcast request, forwards it to the server and adds information identifying the client-facing subnet; the server selects a lease from that subnet's pool. Without R2's return route the reply may lack a path back to the relay interface. If no lease arrives, check link/VLAN, helper placement on the **client-facing** interface, R2 pool network, exclusions, return route and DHCP service. A PC `169.254.x.x` address can indicate DHCP failure, but is not by itself a root cause. Retry discovery if the link/STP was still converging. This lab has not been run here in Packet Tracer.
 
 ## 5. Troubleshooting
 

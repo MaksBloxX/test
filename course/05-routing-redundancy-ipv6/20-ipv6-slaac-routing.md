@@ -152,6 +152,61 @@ show ipv6 route
 
 Transit link up ও OSPFv3 neighbor `FULL` প্রত্যাশিত। R1-এ remote `2001:db8:20::/64` এবং R2-এ `2001:db8:10::/64`-এর OSPF-learned route দেখুন। তারপর PC-এর নোট করা পূর্ণ SLAAC address ব্যবহার করে উভয় দিকে ping করুন। Output, convergence ও command support simulator/model/version অনুযায়ী বদলাতে পারে; test না চালিয়ে সফল দাবি করবেন না।
 
+## বিকল্প lab: নির্দিষ্ট link-local gateway ও static PC
+
+মূল [IPv6 scenario](../../lessons/18-ipv6-slaac-routing.md)-তে PC0 SLAAC, কিন্তু PC1 static—তাই নির্দিষ্ট destination দিয়ে test পুনরাবৃত্তি সহজ। আগের section-এর **base topology-র একটি আলাদা copy** নিন; R1/R2-এর global address ও `ipv6 unicast-routing` আগেই দেওয়া আছে। এই পরিবর্তন শুধু বিচ্ছিন্ন lab-এ করুন।
+
+```text
+PC0 SLAAC -- R1 LAN fe80::1 -- 2001:db8:12::/64 -- R2 LAN fe80::2 -- PC1 static
+ 2001:db8:10::/64                                               2001:db8:20::10/64
+```
+
+**R1 LAN interface** ও **R2 LAN interface**-এ যথাক্রমে:
+
+```text
+! R1 only
+configure terminal
+interface gigabitEthernet 0/0
+ ipv6 address fe80::1 link-local
+end
+show ipv6 interface brief
+```
+
+```text
+! R2 only
+configure terminal
+interface gigabitEthernet 0/0
+ ipv6 address fe80::2 link-local
+end
+show ipv6 interface brief
+```
+
+PC0 → **Desktop → IP Configuration → IPv6 Auto Config**; `ipconfig` বা GUI-তে তার প্রকৃত global address ও RA থেকে gateway `fe80::1` যাচাই করুন। PC1 → IPv6 Static: address `2001:db8:20::10`, prefix length `64`, gateway `fe80::2`। RA সময় নিতে পারে; model/version অনুযায়ী GUI ও output বদলায়। Link-local gateway স্থানীয় link-এর জন্য; দূরের host হিসেবে `fe80::2` ব্যবহার করবেন না। SLAAC এই উদাহরণে DNS সরবরাহের নিশ্চয়তা নয়।
+
+### প্রথমে static, পরে একই copy-তে OSPFv3
+
+Static stage-এ আগের **Lab A**-র route দুই router-এ প্রয়োগ করুন। `show ipv6 route`-এ R1-এ `S 2001:db8:20::/64` এবং R2-এ `S 2001:db8:10::/64` প্রত্যাশিত। PC0 থেকে `ping 2001:db8:20::10`; PC1 থেকে `ping <PC0-এর বাস্তবে পাওয়া global IPv6>` দিন। Neighbor Discovery চলাকালে প্রথম packet timeout হতে পারে।
+
+OSPFv3-র ফল একই copy-তে আলাদা করে দেখতে হলে **শুধু এই lab-এর route** সরান; R1-এ:
+
+```text
+configure terminal
+no ipv6 route 2001:db8:20::/64 2001:db8:12::2
+end
+show ipv6 route
+```
+
+R2-এ:
+
+```text
+configure terminal
+no ipv6 route 2001:db8:10::/64 2001:db8:12::1
+end
+show ipv6 route
+```
+
+তারপর উপরের **Lab B**-র process 1 ও interface-level `ipv6 ospf 1 area 0` প্রতিটি সঠিক router-এ configure করুন। দুই router-এ `show ipv6 ospf neighbor` এবং `show ipv6 route` দেখুন; transit neighbor FULL এবং remote prefix `O` প্রত্যাশিত। আবার দুই দিকের PC ping চালান। Static route রেখে দিলে কম administrative distance-এর কারণে `S` দেখা যেতে পারে যদিও OSPF adjacency আছে। `show ipv6 route ospf` model সমর্থন করলে ব্যবহার করা যায়; না হলে সম্পূর্ণ `show ipv6 route` দেখুন। Unsupported OSPFv3 command বা auto-configuration ব্যর্থ হলে সীমাবদ্ধতা লিখুন, সফল দাবি করবেন না। Save চাইলে `copy running-config startup-config` দুই router-এ চালান। এই lab এখানে Packet Tracer-এ চালানো হয়নি।
+
 ## ৫. সমস্যা সমাধান
 
 - **PC address পাচ্ছে না:** LAN link, router `ipv6 unicast-routing`, interface IPv6 address ও RA/Auto Config support পরীক্ষা করুন।

@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/03-cli-core-se
 **Module:** 03 — Cisco CLI and Core Services  
 **Time:** About 120 minutes  
 **Prerequisites:** [DNS and HTTP Server](10-dns-http-server.md)  
-**Lab files:** [FTP](../../../pkt-files/practice/FTP-Server.pkt) · [Email](../../../pkt-files/practice/Email-Server.pkt) · [Printer](../../../pkt-files/practice/office-shared-printer-network.pkt). Alternatively build the combined lab below; the supplied files may use different address plans.
+**Lab files:** [FTP](../../../labs/pkt/practice/FTP-Server.pkt) · [Email](../../../labs/pkt/practice/Email-Server.pkt) · [Printer](../../../labs/pkt/practice/office-shared-printer-network.pkt). Alternatively build the combined lab below; the supplied files may use different address plans.
 
 ## Learning objectives
 
@@ -100,6 +100,90 @@ Check address/domain, server IP, username/password, SMTP/POP3 service and routin
 ## 6. Verify the shared printer
 
 Run `ping 192.168.20.20` from PC0 and PC1 and, if useful, test with **Add Simple PDU** in Simulation mode. Check printer IP, mask, gateway, port status and address conflicts with other devices. This tests network reachability; Packet Tracer may not simulate a complete print queue or driver behavior. A real printer also requires a separate test page using the appropriate driver, protocol and permissions.
+
+## Additional lab 1: FTP on a separate server subnet
+
+This is a **separate project** from the integrated lab above and uses the address plan from the [original FTP scenario](../../Extras/ftp-server-lab.md). Connect R1 G0/0 → SW1 → PC0–PC3; R1 G0/1 → FTP Server. Without the server gateway, replies cannot return to remote PCs.
+
+| Device | Address / mask | Gateway |
+| --- | --- | --- |
+| R1 G0/0 | `192.168.1.1 / 255.255.255.0` | — |
+| R1 G0/1 | `10.10.10.1 / 255.255.255.0` | — |
+| FTP Server | `10.10.10.2 / 255.255.255.0` | `10.10.10.1` |
+| PC0, PC1, PC2, PC3 | `192.168.1.2`, `.3`, `.4`, `.5` /24 respectively | `192.168.1.1` |
+
+On **R1 CLI**, in your isolated lab:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.10.10.1 255.255.255.0
+ no shutdown
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+```
+
+Accept the default filename at the save prompt. Both subnets are directly connected; no static route is needed in this one-router topology. Use **Desktop → IP Configuration → Static** on the server and PCs with the table values. Server → **Services → FTP → On**; create your own lab-only user/password and necessary list/read/write permissions; delete/rename are unnecessary unless testing those actions.
+
+Save `notes.txt` in PC0's Text Editor; from Command Prompt run `dir`, `ping 192.168.1.1`, `ping 10.10.10.2`. Then use `ftp 10.10.10.2` and log in; at the `ftp>` prompt run `dir`, `put notes.txt`, `dir`, `quit`. Log in from PC1 and run `get notes.txt`, `quit`, then `dir` at PC1's command prompt to see the local file. Check the server file list and transfer message too. Spaces in filenames may cause simulator issues, so use simple names. Successful ping does not prove FTP login or transfer. FTP is not encrypted; do not use real credentials.
+
+## Additional lab 2: email send and receive across subnets
+
+This is another **separate project**, using the plan from the [original email scenario](../../Extras/email-server-lab.md). Connect R1 G0/0 → SW1 → PC0; R1 G0/1 → SW2 → PC1 and Email Server. Do not combine it with the previous FTP router address plan.
+
+| Device | Static address / mask | Gateway |
+| --- | --- | --- |
+| R1 G0/0 | `192.168.10.1 / 255.255.255.0` | — |
+| R1 G0/1 | `192.168.20.1 / 255.255.255.0` | — |
+| PC0 | `192.168.10.3 / 255.255.255.0` | `192.168.10.1` |
+| PC1 | `192.168.20.2 / 255.255.255.0` | `192.168.20.1` |
+| Email Server | `192.168.20.3 / 255.255.255.0` | `192.168.20.1` |
+
+On R1 use the two-interface configuration from the integrated lab above: G0/0 `192.168.10.1/24`, G0/1 `192.168.20.1/24`, both `no shutdown`. In this variant use the table's static PC addresses, not DHCP. Verify interfaces and connected subnets with `show ip interface brief` and `show ip route`.
+
+Server → **Services → EMAIL**: turn SMTP and POP3 On, enter domain `university.com` and press **Set**, create `pc0` and `pc1` lab-only accounts. The name is for simulator testing, not a claim of real domain ownership or mail delivery. In PC0 → **Desktop → Email** set address `pc0@university.com`, username `pc0`, incoming/outgoing server `192.168.20.3` and your corresponding lab password; on PC1 use `pc1@university.com`, username `pc1` and the same server. Using the IP directly does not require a DNS record.
+
+**Send** mail from PC0 to PC1; on PC1 press **Receive** and inspect subject/body in the inbox. Test the reverse direction too. First check reachability with `ping 192.168.20.3`, then inspect SMTP and POP3 services, domain Set, accounts, client passwords and server gateway. Pressing Send or pinging the server does not prove delivery to the recipient inbox. Do not assume SMTP/POP3 lab transport is encrypted.
+
+GUI and command support vary by simulator version; neither lab has been run and confirmed here in Packet Tracer.
+
+## Additional lab: DHCP office and static network printer
+
+This is a **separate project** from the integrated topology above, using the address plan from the [original printer scenario](../../Extras/office-shared-printer-lab.md). Use a 1941 router, 2960 switch, three PCs and Printer-PT; connect all devices to the switch. R1 G0/0 is `192.168.1.1/24`, printer `192.168.1.10/24` gateway `192.168.1.1`; PC0–PC2 use DHCP.
+
+**R1 CLI:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp pool OFFICE_LAN
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip dhcp binding
+```
+
+Accept the default filename at the save prompt. Under Printer → **Config → Settings** set gateway `192.168.1.1`; under **Config → FastEthernet0** set port On and static IP `192.168.1.10`, mask `255.255.255.0`. On all three PCs select **Desktop → IP Configuration → DHCP**; expect an available address `.11` or later, but no specific lease number is guaranteed for a specific PC. Exclusion keeps the static printer IP out of dynamic allocation; resolve any existing duplicate lease separately.
+
+On each PC run `ipconfig`, `ping 192.168.1.10` and `arp -a`; retry an initial ARP timeout. Packet Tracer **Add Simple PDU** can also test PC → printer ICMP. Check port status/cable, subnet masks, duplicate IPs and lease bindings. Direct same-subnet communication does not require a gateway, but the printer needs an appropriate gateway to reply to another subnet. A correct DHCP reservation is an alternative to a static IP. Ping/PDU demonstrates reachability only—not a real print queue, driver, permissions or successful print job. This new run has not been performed here in Packet Tracer.
 
 ## 7. Quiz
 

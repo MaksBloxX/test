@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/03-cli-core-se
 **Module:** 03 — Cisco CLI and Core Services  
 **Time:** About 90 minutes  
 **Prerequisites:** [DHCP and DORA](09-dhcp-dora.md)  
-**Lab file:** [DNS and HTTP `.pkt`](../../../pkt-files/labs/lesson-04-dns-http-server.pkt); alternatively build the topology below.
+**Lab file:** [DNS and HTTP `.pkt`](../../../labs/pkt/labs/lesson-04-dns-http-server.pkt); alternatively build the topology below.
 
 ## Learning objectives
 
@@ -110,6 +110,60 @@ In Simulation mode, filter DHCP, DNS, ARP, TCP and HTTP and use **Capture/Forwar
 - **IP page works but name does not:** Check client DNS address, Server0 DNS service and A record name/address. A typo can cause “Host Name Unresolved”.
 - **Name resolves but page does not load:** Check the record's destination IP, HTTP service and `index.html` on the relevant server. DNS and web servers need not be the same device.
 - **IP conflict:** Check DHCP exclusions and make sure both server static addresses are distinct.
+
+## Multiple-website lab: two servers and DNS troubleshooting
+
+This is an **alternative address plan** to the preceding lab; use a new isolated Packet Tracer project. It reconstructs the two-server scenario from the original [DNS/HTTP lab](../../lessons/04-dns-http-server.md). The names below are only for local simulator DNS tests; they do not imply real domain ownership or Internet service.
+
+```text
+PC0/PC1 -- SW1 -- R1 G0/0 (DHCP + gateway 192.168.1.1)
+             |-- Server0 192.168.1.100 (DNS + office HTTP)
+             `-- Server1 192.168.1.99  (coffee HTTP)
+```
+
+| Device | IP / mask | Gateway | DNS |
+| --- | --- | --- | --- |
+| R1 G0/0 | `192.168.1.1 / 255.255.255.0` | — | — |
+| Server0 | `192.168.1.100 / 255.255.255.0` static | `192.168.1.1` | `192.168.1.100` |
+| Server1 | `192.168.1.99 / 255.255.255.0` static | `192.168.1.1` | `192.168.1.100` |
+| PC0 and PC1 | DHCP | `192.168.1.1` | `192.168.1.100` |
+
+Connect R1, both PCs and both servers to a switch; match cables and ports to the model. This **R1 CLI** is for a new lab; do not run it blindly over the previous address plan:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp excluded-address 192.168.1.99 192.168.1.100
+ip dhcp pool OFFICE
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 192.168.1.100
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip dhcp binding
+show ip dhcp pool
+```
+
+Accept the default filename at the save prompt. Exclusions keep the static gateway and server addresses out of dynamic leases; plan any other static IPs too. Set the table values under each server's **Desktop → IP Configuration**. On Server0 turn **Services → DNS → On** and add these A records. On both Server0 and Server1 independently turn **Services → HTTP → On**, with different lab headings in their respective `index.html` pages.
+
+| Name in Server0 DNS | Type | Address |
+| --- | --- | --- |
+| `www.office.local` | A | `192.168.1.100` |
+| `www.coffee.xyz` | A | `192.168.1.99` |
+
+On both PCs select **Desktop → IP Configuration → DHCP**. Verify IP/mask/gateway and DNS `192.168.1.100` with `ipconfig` or, where supported, `ipconfig /all`; after changing the DHCP pool a client lease may need renewal. From a PC run `ping 192.168.1.100` and `ping 192.168.1.99`. In a browser test `http://192.168.1.100` and `http://192.168.1.99` first, then `http://www.office.local` and `http://www.coffee.xyz`. Expect different headings from the two servers; record actual results.
+
+**For Host Name Unresolved:** check name spelling, PC DNS IP, Server0 static IP and DNS service On, correct A-record address and the client–DNS path. If the page works by IP but not name, investigate DNS/configuration separately. If neither works, inspect links, server IP and HTTP service; ICMP may be filtered, so ping failure alone does not prove HTTP failure. Even with working DNS, the page will not load if the target server's HTTP is off.
+
+**Multiple names on one IP:** optionally add `www.shop.xyz` → `192.168.1.100` to Server0 DNS and test both names against that server. This simple Packet Tracer server setup may display the same default `index.html`; DNS A records do not themselves create separate websites. Real web servers can use hostname-based virtual hosting to serve distinct sites from one IP, so this is not a universal limitation. No results here have been run and confirmed in the simulator.
 
 ## 7. Quiz
 

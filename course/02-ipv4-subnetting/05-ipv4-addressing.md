@@ -74,6 +74,29 @@ PC0 command prompt-এ `ipconfig`, `ping 192.168.10.20` ও `ping 192.168.10.1` 
 
 **সমস্যা হলে:** duplicate IP, mask, PC gateway, cable ও router interface-এর `no shutdown` যাচাই করুন। কেবল local ping সফল হওয়া internet connectivity-এর প্রমাণ নয়।
 
+## অতিরিক্ত lab: gateway ভুল হলেও local ping কেন চলে?
+
+আগের lab থেকে **আলাদা দুই-subnet project** তৈরি করুন: PC0 `192.168.10.10/24` → SW1 → R1 G0/0 `192.168.10.1/24`; R1 G0/1 `192.168.20.1/24` → SW2 → PC1 `192.168.20.10/24`। অতিরিক্ত local PC2 `192.168.10.20/24` SW1-এ রাখুন। PC1 gateway `192.168.20.1`, PC2 gateway `192.168.10.1`; PC0-তে প্রথমে ইচ্ছাকৃত ভুল `192.168.10.254` দিন এবং ওই IP-তে কোনো gateway বসাবেন না।
+
+R1 CLI-তে, model অনুযায়ী port নাম মিলিয়ে:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+end
+show ip interface brief
+show ip route
+```
+
+PC0 থেকে `ipconfig`, `ping 192.168.10.20`, `ping 192.168.10.1`, `ping 192.168.20.10` চালান। প্রথম দুটি local destination-এ সরাসরি ARP করে চলতে পারে; তৃতীয়টি remote, তাই ভুল gateway-এর কারণে ব্যর্থ হওয়ার প্রত্যাশা। R1-এ দুই connected subnet থাকলে এই topology-তে static route দরকার নেই। PC0 gateway `192.168.10.1` করে দুই দিকের remote ping পুনরায় পরীক্ষা করুন। ARP-এর প্রথম timeout retry করুন এবং PC1-এর return gateway-ও যাচাই করুন। এটি শুধু বিচ্ছিন্ন lab; Packet Tracer এখানে চালানো হয়নি।
+
 ## ৫. কুইজ
 
 <details><summary>১. IPv4 address কত bit?</summary>

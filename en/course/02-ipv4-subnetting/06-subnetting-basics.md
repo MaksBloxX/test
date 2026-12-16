@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/02-ipv4-subnet
 **Module:** 02 — IPv4 and Subnetting  
 **Time:** About 90 minutes  
 **Prerequisites:** [IPv4 Addressing](05-ipv4-addressing.md)  
-**Lab:** [Subnet tester Packet Tracer file](../../../pkt-files/practice/ip-subnet-tester.pkt), or build the topology below yourself.
+**Lab:** [Subnet tester Packet Tracer file](../../../labs/pkt/practice/ip-subnet-tester.pkt), or build the topology below yourself.
 
 ## Learning objectives
 
@@ -74,6 +74,34 @@ Router# show ip route
 Expect both interfaces `up/up` and two connected networks in the routing table. Ping from A to C; an initial packet may time out during ARP. If it fails, check cables, interface state, masks, unique addresses, PC gateways and separate Layer 2 segments.
 
 Check the calculation with Python 3: `python3 scripts/subnet_calculator.py 192.168.10.75/26`. Calculator output is not a Packet Tracer execution.
+
+## Additional practice: different prefixes and boundaries
+
+Splitting `192.168.50.0/24` into `/27` borrows 3 bits, giving eight equal blocks; `/27` mask is `255.255.255.224`, block size `256 − 224 = 32`, and conventional usable hosts `2^5 − 2 = 30`. Calculate yourself first, then check the table:
+
+| Network | Usable hosts | Broadcast |
+| --- | --- | --- |
+| `192.168.50.0/27` | `.1–.30` | `.31` |
+| `192.168.50.32/27` | `.33–.62` | `.63` |
+| `192.168.50.64/27` | `.65–.94` | `.95` |
+| `192.168.50.96/27` | `.97–.126` | `.127` |
+| `192.168.50.128/27` | `.129–.158` | `.159` |
+| `192.168.50.160/27` | `.161–.190` | `.191` |
+| `192.168.50.192/27` | `.193–.222` | `.223` |
+| `192.168.50.224/27` | `.225–.254` | `.255` |
+
+Example: `192.168.50.141/27` lies in `.128–.159`; network `.128`, broadcast `.159`, hosts `.129–.158`. `192.168.50.159` is that subnet's broadcast, not a host or gateway. `192.168.50.140/27` and `.150/27` share a subnet; `.140/27` and `.170/27` are in different subnets and need an appropriate router/gateway to communicate.
+
+Another prefix: `10.20.30.77/29` has mask `255.255.255.248`, block size 8, network `10.20.30.72`, broadcast `.79`, usable `.73–.78`. A conventional `/29` has six usable addresses. A `/31` point-to-point link can use both addresses under special rules; `/32` is a host route—do not apply `2^h − 2` blindly to these cases.
+
+Check calculations in a Python 3 terminal (not an IOS command):
+
+```text
+python3 tools/subnet_calculator.py 192.168.50.141/27
+python3 tools/subnet_calculator.py 10.20.30.77/29
+```
+
+Compare calculator results with your network/broadcast/range calculations. These are mathematical checks, not Packet Tracer connectivity tests.
 
 ## 4. Quiz
 

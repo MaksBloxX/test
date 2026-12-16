@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/02
 **মডিউল:** ০২ — IPv4 ও Subnetting  
 **সময়:** প্রায় ৯০ মিনিট  
 **পূর্বশর্ত:** [IPv4 Addressing](05-ipv4-addressing.md)  
-**ল্যাব:** [Subnet tester Packet Tracer file](../../pkt-files/practice/ip-subnet-tester.pkt) বা নিচের topology নিজে তৈরি করুন।
+**ল্যাব:** [Subnet tester Packet Tracer file](../../labs/pkt/practice/ip-subnet-tester.pkt) বা নিচের topology নিজে তৈরি করুন।
 
 ## শেখার লক্ষ্য
 
@@ -74,6 +74,34 @@ Router# show ip route
 দুই interface `up/up` ও routing table-এ দুটি connected network প্রত্যাশিত। A থেকে C-তে ping করুন; প্রথম packet ARP-এর জন্য timeout হতে পারে। ব্যর্থ হলে cable, interface state, subnet mask, unique address, PC gateway ও পৃথক Layer 2 segment দেখুন।
 
 Python 3 দিয়ে হিসাব মিলাতে পারেন: `python3 scripts/subnet_calculator.py 192.168.10.75/26`। Calculator-এর ফল বাস্তব Packet Tracer execution নয়।
+
+## অতিরিক্ত অনুশীলন: ভিন্ন prefix ও boundary
+
+`192.168.50.0/24`-কে `/27`-এ ভাগ করলে ৩ bit ধার, তাই আটটি সমান block; `/27` mask `255.255.255.224`, block size `256 − 224 = 32`, সাধারণ usable host `2^5 − 2 = 30`। নিজে হিসাব করে তারপর table মিলান:
+
+| Network | Usable host | Broadcast |
+| --- | --- | --- |
+| `192.168.50.0/27` | `.1–.30` | `.31` |
+| `192.168.50.32/27` | `.33–.62` | `.63` |
+| `192.168.50.64/27` | `.65–.94` | `.95` |
+| `192.168.50.96/27` | `.97–.126` | `.127` |
+| `192.168.50.128/27` | `.129–.158` | `.159` |
+| `192.168.50.160/27` | `.161–.190` | `.191` |
+| `192.168.50.192/27` | `.193–.222` | `.223` |
+| `192.168.50.224/27` | `.225–.254` | `.255` |
+
+উদাহরণ: `192.168.50.141/27`-এর block `.128–.159`; network `.128`, broadcast `.159`, host `.129–.158`। `192.168.50.159` ওই subnet-এর broadcast, host বা gateway নয়। `192.168.50.140/27` ও `.150/27` একই subnet; `.140/27` ও `.170/27` আলাদা subnet এবং পরস্পরের সঙ্গে যোগাযোগে উপযুক্ত router/gateway প্রয়োজন।
+
+আরেকটি prefix: `10.20.30.77/29`-এ mask `255.255.255.248`, block size 8, network `10.20.30.72`, broadcast `.79`, usable `.73–.78`। প্রচলিত `/29`-এ ৬টি usable address। `/31` point-to-point-এ বিশেষ নিয়মে দুটি address ব্যবহার সম্ভব; `/32` একটি host route—এগুলোতে সাধারণ `2^h − 2` সূত্র অন্ধভাবে প্রয়োগ করবেন না।
+
+Python 3 terminal-এ হিসাব মিলান (এটি IOS command নয়):
+
+```text
+python3 tools/subnet_calculator.py 192.168.50.141/27
+python3 tools/subnet_calculator.py 10.20.30.77/29
+```
+
+Calculator ফল ও হাতে করা network/broadcast/range তুলনা করুন। এগুলো গাণিতিক যাচাই, Packet Tracer connectivity test নয়।
 
 ## ৪. কুইজ
 

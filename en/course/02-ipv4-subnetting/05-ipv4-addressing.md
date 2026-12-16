@@ -74,6 +74,29 @@ From PC0's command prompt, run `ipconfig`, `ping 192.168.10.20` and `ping 192.16
 
 **If it fails:** Check duplicate IPs, masks, PC gateways, cables and router `no shutdown`. Successful local ping does not prove internet connectivity.
 
+## Additional lab: why can local ping work with a wrong gateway?
+
+Create a **separate two-subnet project** from the previous lab: PC0 `192.168.10.10/24` → SW1 → R1 G0/0 `192.168.10.1/24`; R1 G0/1 `192.168.20.1/24` → SW2 → PC1 `192.168.20.10/24`. Add local PC2 `192.168.10.20/24` on SW1. Set PC1 gateway `192.168.20.1`, PC2 gateway `192.168.10.1`; intentionally set PC0's wrong gateway to `192.168.10.254` initially and do not put a gateway at that address.
+
+On R1 CLI, match port names to your model:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+end
+show ip interface brief
+show ip route
+```
+
+From PC0 run `ipconfig`, `ping 192.168.10.20`, `ping 192.168.10.1`, `ping 192.168.20.10`. The first two local destinations may work using direct ARP; the third is remote and is expected to fail due to the wrong gateway. If both subnets are connected on R1, this topology needs no static route. Change PC0 gateway to `192.168.10.1` and retest remote ping in both directions. Retry an initial ARP timeout and verify PC1's return gateway too. This is an isolated lab only; Packet Tracer has not been run here.
+
 ## 5. Quiz
 
 <details><summary>1. How many bits are in an IPv4 address?</summary>

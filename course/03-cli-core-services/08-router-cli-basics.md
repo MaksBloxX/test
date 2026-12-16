@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/03
 **মডিউল:** ০৩ — Cisco CLI ও Core Services  
 **সময়:** প্রায় ৭৫ মিনিট  
 **পূর্বশর্ত:** [VLSM Subnetting](../02-ipv4-subnetting/07-vlsm-subnetting.md)  
-**ল্যাব ফাইল:** [Router CLI basics `.pkt`](../../pkt-files/labs/lesson-01-router-cli-basics.pkt); চাইলে নিচের topology নিজে তৈরি করুন।
+**ল্যাব ফাইল:** [Router CLI basics `.pkt`](../../labs/pkt/labs/lesson-01-router-cli-basics.pkt); চাইলে নিচের topology নিজে তৈরি করুন।
 
 ## শেখার লক্ষ্য
 
@@ -108,6 +108,25 @@ ping 192.168.1.3
 - **Router ping চলে, PC ping চলে না:** PC IP/mask, duplicate address, cable ও switch port পরীক্ষা করুন।
 - **PC-to-PC চলে, gateway চলে না:** router interface IP ও status যাচাই করুন।
 - শুধু command লেখা সফলতার প্রমাণ নয়; নিজে output ও ping পরীক্ষা করুন। অনুমতি ছাড়া বাস্তব device-এর configuration পরিবর্তন করবেন না।
+
+## অতিরিক্ত lab: running ও startup configuration আলাদা দেখা
+
+উপরের router lab সচল করুন এবং **বিচ্ছিন্ন simulator-এর একটি copy** save করুন। প্রথমে R1-এ `show running-config` ও `show startup-config` দেখুন; startup না থাকলে বা baseline অজানা হলে আগে নিজের সঠিক baseline `copy running-config startup-config` দিয়ে save করুন এবং prompt-এ default filename গ্রহণ করুন। সংবেদনশীল configuration জনসমক্ষে শেয়ার করবেন না।
+
+**শুধু lab-এ** সাময়িক hostname পরিবর্তন করে save না দিয়ে:
+
+```text
+enable
+configure terminal
+hostname TEMP-R1
+end
+show running-config
+show startup-config
+```
+
+Running configuration-এ `hostname TEMP-R1`, আগের saved startup-এ `hostname R1` প্রত্যাশিত। Prompt-ও বদলাবে; prompt command-এর অংশ নয়। `show startup-config` সমর্থন/format model অনুযায়ী বদলাতে পারে। Packet Tracer-এর project file save এবং IOS startup configuration save আলাদা কাজ।
+
+Reload করার প্রয়োজন নেই: lab CLI-তে `configure terminal` → `hostname R1` → `end` দিয়ে **running** hostname ফিরিয়ে দুই configuration আবার দেখুন। সঠিক baseline ফিরেছে নিশ্চিত না হওয়া পর্যন্ত `copy running-config startup-config` চালাবেন না; ভুল configuration save করলে সেটিই startup-এ লেখা হবে। এই controlled exercise production-এ করবেন না। এখানে simulator run করা হয়নি।
 
 ## ৫. কুইজ
 

@@ -89,6 +89,38 @@ Check connected ports and dynamic MAC/port entries. Exact addresses and output d
 - If the MAC table is empty, generate traffic and check again; entries can age out.
 - For a remote destination it is normal to see the gateway's MAC rather than the remote host's MAC.
 
+## Additional lab: compare ARP for local and remote destinations
+
+Instead of the preceding three-PC same-subnet lab, build a **new topology**: PC-A → SW1 → R1 G0/0, R1 G0/1 → SW2 → PC-B. Match router 1941 port names to your model and connect cables.
+
+```text
+PC-A .10 -- SW1 -- R1 G0/0 .1 | R1 G0/1 .1 -- SW2 -- PC-B .10
+  192.168.10.0/24                      192.168.20.0/24
+```
+
+PC-A `192.168.10.10/24`, gateway `192.168.10.1`; PC-B `192.168.20.10/24`, gateway `192.168.20.1`. On R1 CLI:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+ exit
+end
+show ip interface brief
+show ip route
+```
+
+At PC-A's command prompt run `ipconfig`, `arp -a`, `ping 192.168.10.1`, `ping 192.168.20.10`, then `arp -a` again. Look for the gateway's local IPv4-to-MAC entry; because PC-B is remote, PC-A normally uses the gateway MAC rather than ARPing for PC-B's MAC. The router resolves PC-B's MAC for the next LAN; inspect `show ip arp` on R1 if supported. On SW1 and SW2 use `show mac address-table dynamic` to see source MAC/port learning on **each respective** link.
+
+Test ping in both directions and each PC's gateway. Initial ARP or switching convergence can time out a packet; retry. If ARP cache is already populated, a new request may not appear; observe ARP/ICMP events in Simulation mode rather than assuming cache-clear command support. Output/version may differ; this run has not been performed here in Packet Tracer.
+
 ## 5. Check your understanding
 
 <details><summary>1. Which address does a switch normally learn from?</summary>

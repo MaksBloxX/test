@@ -89,6 +89,38 @@ Connected ports ও dynamic MAC/port entry দেখুন। Exact address ও 
 - MAC table খালি হলে traffic তৈরি করে আবার দেখুন; entry সময়ের সঙ্গে age out হতে পারে।
 - একটি remote destination-এর MAC নয়, gateway-এর MAC দেখা স্বাভাবিক।
 
+## অতিরিক্ত lab: local ও remote destination-এর ARP তুলনা
+
+আগের তিন-PC একই-subnet lab-এর বদলে একটি **নতুন topology** নিন: PC-A → SW1 → R1 G0/0, R1 G0/1 → SW2 → PC-B। Router 1941-এর port model অনুযায়ী মিলিয়ে cable দিন।
+
+```text
+PC-A .10 -- SW1 -- R1 G0/0 .1 | R1 G0/1 .1 -- SW2 -- PC-B .10
+  192.168.10.0/24                      192.168.20.0/24
+```
+
+PC-A `192.168.10.10/24`, gateway `192.168.10.1`; PC-B `192.168.20.10/24`, gateway `192.168.20.1`। R1 CLI-তে:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+ exit
+end
+show ip interface brief
+show ip route
+```
+
+PC-A command prompt-এ `ipconfig`, `arp -a`, `ping 192.168.10.1`, `ping 192.168.20.10`, আবার `arp -a` চালান। Gateway-এর local IPv4-to-MAC entry খুঁজুন; PC-B remote হওয়ায় PC-A সাধারণত PC-B-এর MAC-এর জন্য ARP না করে gateway-এর MAC ব্যবহার করে। Router পরের LAN-এর জন্য PC-B-র MAC resolve করে; R1-এ `show ip arp` সমর্থিত হলে পরীক্ষা করুন। SW1 ও SW2-তে `show mac address-table dynamic` দিয়ে **নিজ নিজ** link-এ শেখা source MAC/port দেখুন।
+
+দুই PC থেকে বিপরীত দিকে ping ও প্রত্যেকটির gateway যাচাই করুন। শুরুতে ARP বা switching convergence-এ packet timeout হতে পারে; retry করুন। ARP cache আগে পূর্ণ থাকলে নতুন request দেখা যাবে না; Simulation mode-এর ARP/ICMP event বাস্তবে পর্যবেক্ষণ করুন, cache clear command support অনুমান করবেন না। Output/version ভিন্ন হতে পারে; Packet Tracer-এ এই run এখানে চালানো হয়নি।
+
 ## ৫. নিজেকে যাচাই করুন
 
 <details><summary>১. Switch সাধারণত কোন address থেকে শেখে?</summary>

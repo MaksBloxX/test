@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/05
 **মডিউল:** ০৫ — Routing, Redundancy ও IPv6  
 **সময়:** প্রায় ৯০ মিনিট  
 **পূর্বশর্ত:** [IPv4 Addressing](../02-ipv4-subnetting/05-ipv4-addressing.md), [Router CLI](../03-cli-core-services/08-router-cli-basics.md)  
-**ল্যাব ফাইল:** [Static routing `.pkt`](../../pkt-files/labs/lesson-02-static-routing.pkt); প্রস্তুত ফাইলের port/IP নিচের নিজে তৈরি lab থেকে ভিন্ন হতে পারে।
+**ল্যাব ফাইল:** [Static routing `.pkt`](../../labs/pkt/labs/lesson-02-static-routing.pkt); প্রস্তুত ফাইলের port/IP নিচের নিজে তৈরি lab থেকে ভিন্ন হতে পারে।
 
 ## শেখার লক্ষ্য
 
@@ -114,6 +114,73 @@ PC-A remote destination চিনে gateway R1-এ পাঠায়। R1 ত
 - **Router ping চলে, end-to-end ব্যর্থ:** PC IP/mask/gateway, R1-এর destination route ও R2-এর return/default route দেখুন।
 - **Route table-এ নেই:** সঠিক mode-এ command, next-hop reachability ও interface status যাচাই করুন; model/version অনুযায়ী output ভিন্ন হতে পারে।
 - **নির্দিষ্ট route/default ভুল পথে যায়:** `show ip route` দিয়ে সবচেয়ে নির্দিষ্ট matching prefix ও next hop পরীক্ষা করুন। Simulator-এ ফল নিজে পরীক্ষা করুন।
+
+## পুরোনো lab-এর বিকল্প plan: উভয় দিকে নির্দিষ্ট static route
+
+আগের lab-এ R2 return traffic-এর জন্য default route ব্যবহার করেছে। এবার মূল [দুই-router scenario](../../lessons/02-static-routing.md)-র আলাদা address plan দিয়ে দুদিকেই নির্দিষ্ট route configure করুন। আলাদা `.pkt` তৈরি করুন বা আগের configuration মুছে শুরু করুন; দুটি plan একসঙ্গে চালাবেন না। [সংরক্ষিত lab file](../../labs/pkt/labs/lesson-02-static-routing.pkt) খুললে আগে তার interface ও configuration মিলিয়ে নিন।
+
+```text
+PC0 -- SW1 -- R1 G0/0       R1 G0/1 ----- R2 G0/1       R2 G0/0 -- SW2 -- PC1
+ .1.10         .1.1                 10.0.0.1/30   10.0.0.2/30         .2.1        .2.10
+       192.168.1.0/24                                          192.168.2.0/24
+```
+
+| Device / port | IP / mask | Gateway |
+| --- | --- | --- |
+| PC0 | `192.168.1.10 / 255.255.255.0` | `192.168.1.1` |
+| R1 G0/0 | `192.168.1.1 / 255.255.255.0` | — |
+| R1 G0/1 | `10.0.0.1 / 255.255.255.252` | — |
+| R2 G0/1 | `10.0.0.2 / 255.255.255.252` | — |
+| R2 G0/0 | `192.168.2.1 / 255.255.255.0` | — |
+| PC1 | `192.168.2.10 / 255.255.255.0` | `192.168.2.1` |
+
+PC0 Fa0 → SW1 Fa0/1, SW1 G0/1 → R1 G0/0, R1 G0/1 → R2 G0/1, R2 G0/0 → SW2 G0/1 এবং SW2 Fa0/1 → PC1 Fa0 সংযোগ দিন। PC/switch/router সংযোগে straight-through, সরাসরি router–router Ethernet-এ crossover ব্যবহার করুন; auto-MDIX সমর্থিত model-এ অন্য cable-ও কাজ করতে পারে। Interface নাম model অনুযায়ী মিলিয়ে নিন। PC-দুটিতে **Desktop → IP Configuration → Static** থেকে table-এর মান দিন।
+
+**R1 CLI:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+ exit
+ip route 192.168.2.0 255.255.255.0 10.0.0.2
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+```
+
+**R2 CLI:**
+
+```text
+enable
+configure terminal
+hostname R2
+interface gigabitEthernet 0/0
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+ exit
+ip route 192.168.1.0 255.255.255.0 10.0.0.1
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+```
+
+প্রতিটি save prompt-এ default filename গ্রহণ করুন। R1-এ `S 192.168.2.0/24` via `10.0.0.2` এবং R2-এ `S 192.168.1.0/24` via `10.0.0.1` প্রত্যাশিত; পাশাপাশি LAN ও WAN connected route দেখুন। R1 থেকে `ping 10.0.0.2`, PC0 থেকে `ping 192.168.1.1`, `ping 10.0.0.2`, `ping 192.168.2.10` এবং PC1 থেকে `ping 192.168.1.10` চালান। প্রাথমিক ARP timeout হলে আবার চেষ্টা করুন। Simulator-এ test না করা পর্যন্ত এটি প্রত্যাশা, observed ফল নয়।
+
+**Return-path পরীক্ষা:** শুধু বিচ্ছিন্ন lab-এর saved copy-তে R2 থেকে `no ip route 192.168.1.0 255.255.255.0 10.0.0.1` দিন। PC0 থেকে PC1 ping আবার পরীক্ষা করুন; request R2-এর LAN পর্যন্ত যেতে পারলেও reply-এর ফেরার route না থাকলে ping ব্যর্থ হবে। `show ip route` এবং `show running-config` দিয়ে প্রমাণ সংগ্রহ করুন, তারপর R2-তে `ip route 192.168.1.0 255.255.255.0 10.0.0.1` ফিরিয়ে উভয় দিকে ping করুন। যদি অন্য কোনো default বা বেশি নির্দিষ্ট return route থাকে, সেটিও traffic বহন করতে পারে—fault test-এর আগে route table যাচাই জরুরি। এই ভুল recovery [broken-lab case 01](../07-troubleshooting-practice/27-broken-labs-challenge.md)-এর সঙ্গেও তুলনা করুন।
 
 ## ৬. কুইজ
 

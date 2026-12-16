@@ -96,6 +96,19 @@ Switch# show mac address-table dynamic
 
 **If it fails:** Check the right port and cable, router `no shutdown`, addresses/masks and link indicators. On real hardware, check power, use a cable tester for the wire map and inspect speed/duplex. Obtain permission before applying example configurations to real equipment; commands and output can differ by simulator and device model.
 
+## Additional practice: what evidence should you collect for a down link?
+
+In the preceding PC–switch–router lab, first record a working baseline port map, `show ip interface brief`, `show interfaces status`, PC `ipconfig` and gateway ping. Then disconnect the router–switch cable **only on a separate isolated simulator copy** and repeat the commands. Restore the cable and retest status and ping, allowing time for STP/link convergence. This is a simulator observation, not real cable certification.
+
+| Symptom | Check first | Avoid assuming |
+| --- | --- | --- |
+| Router interface `administratively down` | `show running-config` on the correct interface; `no shutdown` if authorized | Enabling the interface does not guarantee the peer/cable is healthy. |
+| Interface `down/down` | Power, ports, cable and link status at both ends | This output alone does not identify a specific faulty cable. |
+| Link up, ping fails | IP/mask, VLAN, gateway and policy | A green LED does not prove application or IP connectivity. |
+| Intermittent errors | Appropriate interface counters, speed/duplex and authorized cable testing | Counters may be old; compare a timed baseline with later values. |
+
+On real hardware obtain change approval and check port labels and impact before disconnecting cables or patch cords. Do not attach cable testers or loopback devices blindly to live services; never look into an optical port/fibre. Output and port names vary by model. This additional Packet Tracer run has not been performed here.
+
 ## 6. Check your understanding
 
 <details><summary>1. What is the main difference between a hub and switch?</summary>

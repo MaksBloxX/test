@@ -50,5 +50,12 @@ Language: **বাংলা (Default)** | [Switch to English](../en/course/READM
 
 25. [Troubleshooting পদ্ধতি](07-troubleshooting-practice/25-troubleshooting-methodology.md)
 26. [Practice Lab Guide](07-troubleshooting-practice/26-practice-lab-guide.md)
+27. [Broken Labs Challenge](07-troubleshooting-practice/27-broken-labs-challenge.md)
 
-পরবর্তী অধ্যায়গুলো এখনো migration-এর কাজ চলছে। মূল পাঠ ও ল্যাব ফাইল মুছে ফেলা হয়নি; সম্পূর্ণ রূপান্তর ও যাচাই না হওয়া পর্যন্ত সেগুলো সংরক্ষিত থাকবে।
+## Module 08 — Enterprise Capstone
+
+28. [Enterprise Capstone: Design and Baseline](08-enterprise-capstone/28-enterprise-capstone-design.md)
+29. [Enterprise Capstone: Services, Security and Failover](08-enterprise-capstone/29-capstone-services-failover.md)
+30. [Final Assessment and Network Handover](08-enterprise-capstone/30-final-assessment.md)
+
+৩০টি অধ্যায়ের খসড়া আছে; পুরোনো উপাদানের পূর্ণ migration ও বিষয়বস্তুর মিল যাচাই এখনো চলছে। মূল পাঠ ও ল্যাব ফাইল মুছে ফেলা হয়নি; সম্পূর্ণ রূপান্তর ও যাচাই না হওয়া পর্যন্ত সেগুলো সংরক্ষিত থাকবে।

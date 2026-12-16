@@ -157,6 +157,114 @@ Transit interface up এবং দুই router-এর neighbor সম্পর�
 
 উপরের দুই-router topology-তে transit link একটিই: link বন্ধ হলে কোনো বিকল্প পথ নেই। Dynamic routing মানেই বিকল্প link নিজে তৈরি হয় না। [তিন-router মূল lab](../../lessons/13-dynamic-routing-ospf.md)-এর redundant topology-তে address ও OSPF adjacency তৈরি করে আগে তিন router-এর route দেখুন, তারপর একটি link বন্ধ করে convergence-এর পরে route ও ping আবার পরীক্ষা করুন। Simulator-এ নিজে না পরীক্ষা করা পর্যন্ত failover সফল দাবি করবেন না।
 
+## Extended lab: তিন-router redundant triangle
+
+এটি উপরের দুই-router lab থেকে **আলাদা project**। তিনটি 2911 router (প্রতিটিতে তিনটি Gigabit port), তিনটি switch ও তিনটি PC দিয়ে [মূল redundant scenario](../../lessons/13-dynamic-routing-ospf.md) তৈরি করুন। Router-to-router link তিনটি আলাদা cable; model/port ও cable type যাচাই করুন। প্রস্তুত `.pkt` দাবি করা হচ্ছে না।
+
+```text
+                         R3 -- SW3 -- PC3 192.168.3.10/24
+                        /  \
+           10.0.23.0/30    10.0.13.0/30
+                      /      \
+ PC2 -- SW2 -- R2 ======== R1 -- SW1 -- PC1
+ 192.168.2.10  10.0.12.0/30          192.168.1.10
+```
+
+| Router | G0/0 LAN / gateway | G0/1 | G0/2 |
+| --- | --- | --- | --- |
+| R1 | `192.168.1.1/24` | `10.0.12.1/30` → R2 G0/1 | `10.0.13.1/30` → R3 G0/2 |
+| R2 | `192.168.2.1/24` | `10.0.12.2/30` → R1 G0/1 | `10.0.23.1/30` → R3 G0/1 |
+| R3 | `192.168.3.1/24` | `10.0.23.2/30` → R2 G0/2 | `10.0.13.2/30` → R1 G0/2 |
+
+PC1/PC2/PC3 যথাক্রমে `192.168.1.10/24`, `192.168.2.10/24`, `192.168.3.10/24`; gateway নিজ নিজ router-এর LAN `.1`। PC-তে **Desktop → IP Configuration → Static** ব্যবহার করুন। প্রতিটি নিচের block **শুধু নির্দেশিত router**-এ চালান; তিনটি protocol configuration area 0, LAN interface passive।
+
+**R1:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2
+ ip address 10.0.13.1 255.255.255.252
+ no shutdown
+ exit
+router ospf 1
+ router-id 1.1.1.1
+ passive-interface gigabitEthernet 0/0
+ network 192.168.1.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+end
+```
+
+**R2:**
+
+```text
+enable
+configure terminal
+hostname R2
+interface gigabitEthernet 0/0
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+ exit
+router ospf 1
+ router-id 2.2.2.2
+ passive-interface gigabitEthernet 0/0
+ network 192.168.2.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+end
+```
+
+**R3:**
+
+```text
+enable
+configure terminal
+hostname R3
+interface gigabitEthernet 0/0
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2
+ ip address 10.0.13.2 255.255.255.252
+ no shutdown
+ exit
+router ospf 1
+ router-id 3.3.3.3
+ passive-interface gigabitEthernet 0/0
+ network 192.168.3.0 0.0.0.255 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+end
+```
+
+`0.0.0.255` হলো `/24` এবং `0.0.0.3` হলো `/30`-এর wildcard। OSPF network statement interface match করে প্রক্রিয়ায় অংশগ্রহণ করায়; passive LAN advertise হয় কিন্তু সেখানে neighbor hello পাঠানো হয় না। নতুন lab-এ স্বতন্ত্র router ID প্রক্রিয়া শুরুতে দিন; চালু process-এর ID পরিবর্তনে restart লাগতে পারে, যা শুধু অনুমোদিত lab-এ বিবেচনা করুন।
+
+প্রতিটি router-এ `show ip interface brief`, `show ip ospf neighbor`, `show ip route` দেখুন। প্রতিটি point-to-point Ethernet segment-এ প্রতিবেশীর সঙ্গে FULL adjacency ও remote LAN-এর `O` route প্রত্যাশিত; PC1 ↔ PC2 ও PC1 ↔ PC3 ping দুই দিকেই যাচাই করুন। OSPF convergence-এর আগে অপেক্ষা ও প্রথম ARP timeout হলে retry করুন। অন্য static route যেন এই test আড়াল না করে তা দেখুন।
+
+**Failover test:** শুধু এই isolated project-এর একটি saved copy-তে R1–R2 link বিচ্ছিন্ন করুন। Convergence-এর পর R1 ও R2-তে neighbor ও route পুনরায় দেখুন, PC1 ↔ PC2 ping পুনরায় করুন; বিকল্প R1 → R3 → R2 path প্রত্যাশিত। Link ফেরত দিয়ে state ও ping আবার পরীক্ষা করুন। Baseline ও পরে actual next hop, interface এবং সময় রেকর্ড করুন; খালি diagram নয়, প্রকৃত route table প্রমাণ। Neighbor না এলে WAN up/up, দুপাশের `/30`, area, router ID, passive status ও hello/timer/model support যাচাই করুন। একই topology-তে RIP পরীক্ষা করলে আলাদা copy নিন; RIP ও OSPF একসঙ্গে চালিয়ে protocol ফল গুলিয়ে ফেলবেন না। Packet Tracer-এ এই lab এখানে চালানো হয়নি।
+
 ## ৫. সমস্যা সমাধান
 
 - **Neighbor নেই:** interface up/up, একই link-এর IP/mask, OSPF network statement, area এবং transit interface ভুল করে passive কি না দেখুন।

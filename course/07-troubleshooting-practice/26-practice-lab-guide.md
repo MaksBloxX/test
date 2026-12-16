@@ -135,4 +135,4 @@ Request পৌঁছালেও reply ফেরার পথ না থাক�
 না; HTTP service ও browser test আলাদাভাবে যাচাই করতে হয়।
 </details>
 
-[← আগের অধ্যায়](25-troubleshooting-methodology.md) · [কোর্স সূচি](../README.md)
+[← আগের অধ্যায়](25-troubleshooting-methodology.md) · [কোর্স সূচি](../README.md) · [পরের অধ্যায় →](27-broken-labs-challenge.md)

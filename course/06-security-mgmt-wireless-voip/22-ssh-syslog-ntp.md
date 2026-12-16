@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/06
 **মডিউল:** ০৬ — Security, Management, Wireless ও VoIP  
 **সময়:** প্রায় ৯০ মিনিট  
 **পূর্বশর্ত:** [Router CLI](../03-cli-core-services/08-router-cli-basics.md), [IPv4 Addressing](../02-ipv4-subnetting/05-ipv4-addressing.md)  
-**ল্যাব ফাইল:** নতুন `.pkt` নেই; Packet Tracer-এ topology তৈরি করুন। অতিরিক্ত SSH সমস্যা অনুশীলন: [fault script](../../pkt-files/troubleshooting/broken-06-ssh-lockout.ios)।
+**ল্যাব ফাইল:** নতুন `.pkt` নেই; Packet Tracer-এ topology তৈরি করুন। অতিরিক্ত SSH সমস্যা অনুশীলন: [fault script](../../labs/faults/broken-06-ssh-lockout.ios)।
 
 ## শেখার লক্ষ্য
 
@@ -152,6 +152,38 @@ Server0 → **Services → SYSLOG**-এ event এসেছে কি না, এ
 - **NTP unsynchronized:** server service, IP reachability, সময় এবং `show ntp status` দেখুন; simulator-এর সময় এগোনো বা support সীমিত হতে পারে।
 - **Syslog নেই:** server service/IP, `logging host`, severity threshold এবং router-এর event দেখুন।
 - **Interface down:** cable, switch port ও router `no shutdown` যাচাই করুন। Configuration/credential পরিবর্তনের আগে বাস্তব device-এ অনুমতি ও recovery access নিশ্চিত করুন।
+
+## অতিরিক্ত lab: SSH lockout শনাক্ত ও console recovery
+
+উপরের SSH baseline আগে সফলভাবে পরীক্ষা করে **আলাদা `.pkt` copy** save করুন। এই fault শুধু বিচ্ছিন্ন simulator-এ করুন; নিশ্চিত local console recovery ছাড়া remote-only device-এ কখনো নয়। R1-এ শুরুতে `show ip ssh`, `show running-config`, `show ip interface brief` এবং PC থেকে `ssh -l labadmin 192.168.10.1`-এর actual ফল রেকর্ড করুন; log-এ secret প্রকাশ করবেন না।
+
+R1-এর **console CLI**-তে fault প্রয়োগ করুন (এটি ইচ্ছাকৃত access বন্ধ করে):
+
+```text
+enable
+configure terminal
+line vty 0 4
+ no login local
+ transport input none
+end
+show running-config
+```
+
+PC থেকে নতুন SSH connection চেষ্টা করুন এবং `ping 192.168.10.1` দিয়ে network reachability আলাদাভাবে পরীক্ষা করুন। Ping চললেও SSH প্রত্যাখ্যাত হতে পারে। R1 console-এ VTY configuration ও `show ip ssh` দেখুন; শুধু RSA key থাকা authentication বা VTY transport সঠিক প্রমাণ করে না। এই পরীক্ষাটি [broken-lab case 06](../07-troubleshooting-practice/27-broken-labs-challenge.md)-এর সঙ্গেও মেলে।
+
+**Recovery**, একই R1 console-এ, baseline-এর local user/key বিদ্যমান ও অনুমোদিত হলে:
+
+```text
+configure terminal
+line vty 0 4
+ login local
+ transport input ssh
+end
+show ip ssh
+show running-config
+```
+
+PC থেকে **নতুন** SSH session খুলে লগইন ও `exit` পরীক্ষা করুন; ping, SSH ও console result আলাদা লিখুন। অন্য VTY line বা AAA policy থাকলে সেগুলিও যাচাই করতে হয়। Lab baseline restore হওয়ার পরই প্রয়োজনে `copy running-config startup-config` করুন; fault configuration save করবেন না। Packet Tracer model/version-এ command বা SSH support ভিন্ন হতে পারে; এই run এখানে করা হয়নি।
 
 ## ৮. কুইজ
 
