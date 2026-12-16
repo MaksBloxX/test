@@ -176,4 +176,4 @@ With `show interfaces trunk` on the switch.
 No; on a typical 802.1Q trunk, native VLAN traffic can be untagged by default.
 </details>
 
-[← Previous lesson](12-vlan-fundamentals.md) · [Course index](../README.md)
+[← Previous lesson](12-vlan-fundamentals.md) · [Course index](../README.md) · [Next lesson →](14-switching-stp-etherchannel.md)

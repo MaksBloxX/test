@@ -28,5 +28,27 @@ This sequential course is being built from networking fundamentals to enterprise
 
 12. [VLAN Fundamentals and Isolation](04-switching-l2-security/12-vlan-fundamentals.md)
 13. [Trunks and Inter-VLAN Routing](04-switching-l2-security/13-trunk-inter-vlan-roas.md)
+14. [STP, Port Security and EtherChannel](04-switching-l2-security/14-switching-stp-etherchannel.md)
+15. [Multilayer Switches and SVIs](04-switching-l2-security/15-multilayer-switch-svi.md)
+16. [DHCP Snooping and DAI](04-switching-l2-security/16-dhcp-snooping-dai.md)
+
+## Module 05 — Routing, Redundancy and IPv6
+
+17. [Static and Default Routing](05-routing-redundancy-ipv6/17-static-default-routing.md)
+18. [Dynamic Routing: RIPv2 and OSPF](05-routing-redundancy-ipv6/18-dynamic-routing-ospf.md)
+19. [HSRP Gateway Redundancy](05-routing-redundancy-ipv6/19-hsrp-gateway-redundancy.md)
+20. [IPv6, SLAAC and Routing](05-routing-redundancy-ipv6/20-ipv6-slaac-routing.md)
+
+## Module 06 — Security, Management, Wireless and VoIP
+
+21. [ACLs and NAT](06-security-mgmt-wireless-voip/21-acl-nat.md)
+22. [SSH, Syslog and NTP](06-security-mgmt-wireless-voip/22-ssh-syslog-ntp.md)
+23. [Wireless LAN and WLC](06-security-mgmt-wireless-voip/23-wireless-lan-wlc.md)
+24. [VoIP and IP Telephony](06-security-mgmt-wireless-voip/24-voip-ip-telephony.md)
+
+## Module 07 — Troubleshooting and Practice
+
+25. [Troubleshooting Methodology](07-troubleshooting-practice/25-troubleshooting-methodology.md)
+26. [Practice Lab Guide](07-troubleshooting-practice/26-practice-lab-guide.md)
 
 The remaining lessons are still being migrated. The original lessons and lab files are retained until their content has been migrated and verified.

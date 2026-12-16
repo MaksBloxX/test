@@ -28,5 +28,27 @@ Language: **বাংলা (Default)** | [Switch to English](../en/course/READM
 
 12. [VLAN Fundamentals ও Isolation](04-switching-l2-security/12-vlan-fundamentals.md)
 13. [Trunk ও Inter-VLAN Routing](04-switching-l2-security/13-trunk-inter-vlan-roas.md)
+14. [STP, Port Security ও EtherChannel](04-switching-l2-security/14-switching-stp-etherchannel.md)
+15. [Multilayer Switch ও SVI](04-switching-l2-security/15-multilayer-switch-svi.md)
+16. [DHCP Snooping ও DAI](04-switching-l2-security/16-dhcp-snooping-dai.md)
+
+## Module 05 — Routing, Redundancy ও IPv6
+
+17. [Static ও Default Routing](05-routing-redundancy-ipv6/17-static-default-routing.md)
+18. [Dynamic Routing: RIPv2 ও OSPF](05-routing-redundancy-ipv6/18-dynamic-routing-ospf.md)
+19. [HSRP Gateway Redundancy](05-routing-redundancy-ipv6/19-hsrp-gateway-redundancy.md)
+20. [IPv6, SLAAC ও Routing](05-routing-redundancy-ipv6/20-ipv6-slaac-routing.md)
+
+## Module 06 — Security, Management, Wireless ও VoIP
+
+21. [ACL ও NAT](06-security-mgmt-wireless-voip/21-acl-nat.md)
+22. [SSH, Syslog ও NTP](06-security-mgmt-wireless-voip/22-ssh-syslog-ntp.md)
+23. [Wireless LAN ও WLC](06-security-mgmt-wireless-voip/23-wireless-lan-wlc.md)
+24. [VoIP ও IP Telephony](06-security-mgmt-wireless-voip/24-voip-ip-telephony.md)
+
+## Module 07 — Troubleshooting ও Practice
+
+25. [Troubleshooting পদ্ধতি](07-troubleshooting-practice/25-troubleshooting-methodology.md)
+26. [Practice Lab Guide](07-troubleshooting-practice/26-practice-lab-guide.md)
 
 পরবর্তী অধ্যায়গুলো এখনো migration-এর কাজ চলছে। মূল পাঠ ও ল্যাব ফাইল মুছে ফেলা হয়নি; সম্পূর্ণ রূপান্তর ও যাচাই না হওয়া পর্যন্ত সেগুলো সংরক্ষিত থাকবে।

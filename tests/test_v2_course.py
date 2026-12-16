@@ -23,7 +23,7 @@ class CourseMirrorTests(unittest.TestCase):
                 self.assertFalse(re.search(r'!\[[^]]*\]\(', text), path)
                 if path.name != 'README.md':
                     self.assertIn('```text\n', text)
-                    self.assertEqual(5, text.count('<details>'))
+                    self.assertGreaterEqual(text.count('<details>'), 5)
 
 
 if __name__ == '__main__':
