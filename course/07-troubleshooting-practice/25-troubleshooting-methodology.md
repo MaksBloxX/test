@@ -101,6 +101,21 @@ PC-দুটিতে **Desktop → IP Configuration**-এ table-এর address 
 
 আরও বিস্তৃত command ও scenario [বাংলা troubleshooting bank](../../lessons/12-problem-solve.md) এবং [CCNA troubleshooting guide](../../ccna-fundamentals/08-troubleshooting.md)-এ সংরক্ষিত আছে। এগুলো না মুছে migration চলাকালে reference হিসেবে ব্যবহার করুন।
 
+## অতিরিক্ত অনুশীলন: evidence-driven incident record
+
+উপরের ভুল-gateway lab ব্যবহার করে ফল শুধু নিজের test-এর পরে লিখুন। একটি সম্ভাব্য বিশ্লেষণ নিচে, কিন্তু **Observed** অংশ নিজে পূরণ করতে হবে:
+
+| ধাপ | প্রশ্ন / প্রমাণ | Expected বনাম actual লিখুন |
+| --- | --- | --- |
+| Scope | PC-A local gateway ও PC-B remote destination; কে প্রভাবিত? | Source, destination, সময় ও actual ফল |
+| Physical / link | Cable, `show ip interface brief`, switch port | Interface state ও model অনুযায়ী output |
+| Local addressing | PC-A `ipconfig`, local gateway ping | IP/mask/gateway ও local ping ফল |
+| Route ও return | R1 `show ip route`, PC-B gateway | Connected routes ও reverse path |
+| Hypothesis | PC-A-র `.254` gateway ভুল হতে পারে | কেন local এবং remote ফল আলাদা, সেটির ব্যাখ্যা |
+| Correction / rollback | শুধু PC-A gateway `.1`; আগের মান নোট | অনুমোদিত পরিবর্তন, একই test পুনরায় ফল |
+
+একটি ফল অন্যটিকে প্রমাণ করে না: router interface up থাকলেও PC-র gateway ভুল হতে পারে; gateway ping চললেও DNS বা HTTP চলবে এমন নয়। একটি failure-এ একসঙ্গে সব পরিবর্তন না করে আগে baseline, তারপর একটি hypothesis/test/পরিবর্তন রাখুন। Logs বা running configuration শেয়ারের আগে secret ও ব্যক্তিগত তথ্য সরান। এটি worksheet, সম্পন্ন simulator test-এর দাবি নয়।
+
 ## ৫. কুইজ
 
 <details><summary>১. Remote ping ফেল করলে প্রথম কাজ কী?</summary>

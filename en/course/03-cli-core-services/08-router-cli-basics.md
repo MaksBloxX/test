@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/03-cli-core-se
 **Module:** 03 — Cisco CLI and Core Services  
 **Time:** About 75 minutes  
 **Prerequisites:** [VLSM Subnetting](../02-ipv4-subnetting/07-vlsm-subnetting.md)  
-**Lab file:** [Router CLI basics `.pkt`](../../../pkt-files/labs/lesson-01-router-cli-basics.pkt); alternatively build the topology below.
+**Lab file:** [Router CLI basics `.pkt`](../../../labs/pkt/labs/lesson-01-router-cli-basics.pkt); alternatively build the topology below.
 
 ## Learning objectives
 
@@ -108,6 +108,25 @@ Expect replies to both pings; the first packet can time out during ARP resolutio
 - **Router ping works, PC ping fails:** Check PC IP/mask, duplicate addresses, cable and switch port.
 - **PC-to-PC works, gateway fails:** Check the router interface IP and state.
 - Entering commands alone does not prove success; inspect output and ping results yourself. Do not modify real equipment without permission.
+
+## Additional lab: distinguish running and startup configurations
+
+Bring up the router lab above and save a **separate isolated simulator copy**. First inspect `show running-config` and `show startup-config` on R1; if startup is missing or the baseline is unknown, first save your correct baseline using `copy running-config startup-config` and accept the default filename. Do not share sensitive configuration publicly.
+
+**Only in the lab**, temporarily change the hostname without saving:
+
+```text
+enable
+configure terminal
+hostname TEMP-R1
+end
+show running-config
+show startup-config
+```
+
+Expect `hostname TEMP-R1` in running configuration and `hostname R1` in the previously saved startup configuration. The prompt changes too; prompts are not part of the commands. Support/format for `show startup-config` can vary by model. Saving the Packet Tracer project file and saving IOS startup configuration are separate actions.
+
+No reload is needed: use `configure terminal` → `hostname R1` → `end` in the lab CLI to restore the **running** hostname, then inspect both configurations again. Do not run `copy running-config startup-config` until you confirm the correct baseline is restored; otherwise the wrong configuration becomes startup. Do not perform this controlled exercise in production. The simulator has not been run here.
 
 ## 5. Quiz
 

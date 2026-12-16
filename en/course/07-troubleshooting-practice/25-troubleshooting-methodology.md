@@ -101,6 +101,21 @@ Set the PCs' addresses under **Desktop → IP Configuration** as in the table. `
 
 The [English troubleshooting bank](../../lessons/12-problem-solve.md) and [English CCNA troubleshooting guide](../../ccna-fundamentals/08-troubleshooting.md) retain additional commands and scenarios. The detailed Bengali originals remain available during migration too.
 
+## Additional practice: an evidence-driven incident record
+
+Use the wrong-gateway lab above and fill actual results only after your own tests. The following is a possible analysis, but you must supply **Observed** evidence:
+
+| Step | Question / evidence | Record expected versus actual |
+| --- | --- | --- |
+| Scope | PC-A local gateway and PC-B remote destination; who is affected? | Source, destination, time and actual result |
+| Physical / link | Cables, `show ip interface brief`, switch port | Interface states and model-specific output |
+| Local addressing | PC-A `ipconfig`, local gateway ping | IP/mask/gateway and local ping results |
+| Routes and return | R1 `show ip route`, PC-B gateway | Connected routes and reverse path |
+| Hypothesis | PC-A's `.254` gateway may be wrong | Explain the different local and remote outcomes |
+| Correction / rollback | Change only PC-A gateway to `.1`; record its prior value | Authorized change and results of the same retests |
+
+One result does not prove another: a router interface can be up while a PC gateway is wrong; working gateway ping does not establish DNS or HTTP. Rather than changing everything on one failure, keep a baseline, then one hypothesis/test/change at a time. Remove secrets and personal information before sharing logs or running configuration. This is a worksheet, not a claim of a completed simulator test.
+
 ## 5. Quiz
 
 <details><summary>1. What should you do first when remote ping fails?</summary>

@@ -29,6 +29,12 @@ jobs:
           python3 scripts/english_track_generator.py --check
           python3 scripts/gif_walkthrough_generator.py --check
 
+      - name: Check unified course and pytest features
+        run: |
+          python3 -m pip install pytest
+          python3 tools/repo_doctor.py
+          python3 -m pytest tests/test_course_doctor.py tests/test_lab_migration.py tests/test_tool_entrypoints.py -q
+
       - name: Run Repository Doctor (Links, Anchors, Code Fences & Local Images)
         run: python3 scripts/repo_doctor.py --strict
 

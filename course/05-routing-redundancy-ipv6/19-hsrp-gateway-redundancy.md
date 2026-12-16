@@ -136,6 +136,89 @@ LAN interface সচল থাকলে active router-এর WAN/উপরের
 
 [বিস্তারিত মূল lab](../../lessons/17-hsrp-gateway-redundancy.md)-এ R1 ও R2-এর আলাদা upstream link এবং R3 test target-এর একটি উদাহরণ আছে। সেটি build করলে interface, forward ও return route এবং **বাস্তবে কোন failure বন্ধ করা হয়েছে** পৃথকভাবে যাচাই করুন। শুধু VIP ping করে upstream failover প্রমাণ হয় না।
 
+### Extended lab: R3 পর্যন্ত দুইটি পথ ও WAN tracking
+
+পূর্বের baseline `.pkt`-র একটি আলাদা copy নিন। একটি R3 (1941) যোগ করে R1 G0/1 ↔ R3 G0/0 এবং R2 G0/1 ↔ R3 G0/1 সংযোগ দিন; model অনুযায়ী Ethernet cable ও port মিলান। PC0 ও HSRP LAN অপরিবর্তিত। R3 loopback কেবল isolated test target, বাস্তব Internet নয়।
+
+```text
+                         10.0.13.0/30
+PC0 -- SW1 -- R1 G0/1 .1 ------------- .2 G0/0 R3 -- Lo0 198.51.100.10/32
+         `--- R2 G0/1 .1 ------------- .2 G0/1 R3
+                         10.0.23.0/30
+```
+
+**R1-এ** WAN ও তার test default route যোগ করুন:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/1
+ ip address 10.0.13.1 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 10.0.13.2
+end
+show ip interface brief
+show ip route
+```
+
+**R2-এ** WAN, তার default এবং R2 preempt যোগ করুন (মূল baseline-এ R2 preempt ছিল না):
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ standby 1 preempt
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 10.0.23.2
+end
+show ip interface brief
+show ip route
+```
+
+**R3-এ** দুটি পৃথক link, test loopback ও LAN-এর দুটি return path configure করুন:
+
+```text
+enable
+configure terminal
+hostname R3
+interface gigabitEthernet 0/0
+ ip address 10.0.13.2 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+ exit
+interface loopback 0
+ ip address 198.51.100.10 255.255.255.255
+ exit
+ip route 192.168.50.0 255.255.255.0 10.0.13.1
+ip route 192.168.50.0 255.255.255.0 10.0.23.1
+end
+show ip interface brief
+show ip route 192.168.50.0
+```
+
+উভয় HQ router-এ `show standby brief`, সব router-এ `show ip route` এবং PC0 থেকে `ping 192.168.50.1` ও `ping 198.51.100.10` দিয়ে baseline রেকর্ড করুন। R3-র equal-cost return route দুটোই ব্যবহার হতে পারে; actual route ও ping test না করে ফল ধরে নেবেন না। Packet Tracer-এ R1 **পুরো power off** করে convergence-এর পর R2 Active, R3-এর R2-গামী return path ও দুই ping আবার যাচাই করুন। তারপর R1 চালু করে preempt-এর পর নতুন test চালান। কেবল R1 LAN shutdown করলে R3-র সচল R1 WAN-এ return packet গিয়ে blackhole হতে পারে।
+
+**ঐচ্ছিক WAN-only test:** প্রথমে R1/R2 স্বাভাবিক অবস্থায় ফিরিয়ে নিন। Model/IOS support করলে শুধু R1-এর LAN interface-এ tracking যোগ করুন:
+
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ standby 1 track gigabitEthernet 0/1 30
+end
+show standby
+```
+
+R1-এর priority `120`; G0/1 down হলে decrement 30 → `90`। R2 priority `100` এবং উপরে preempt চালু থাকায় R2 Active হওয়ার চেষ্টা করতে পারে। আলাদা lab copy-তে R1 G0/1 `shutdown` দিন, convergence-এর পর দুই router-এ `show standby`, R3-তে `show ip route 192.168.50.0` এবং PC-তে remote ping পর্যবেক্ষণ করুন। শেষে R1 G0/1-এ `no shutdown`, state ও ping পুনরায় যাচাই করুন। WAN link up থেকেও তার পরের network ব্যর্থ হলে কেবল interface tracking সেটি শনাক্ত করে না। Command unsupported হলে `% Invalid input` নথিবদ্ধ করে tracking test বাদ দিন। সব পরীক্ষাই প্রত্যাশিত ফল—এখানে Packet Tracer-এ চালানো হয়নি।
+
 ## ৬. সমস্যা সমাধান
 
 - **দুটি router-ই active:** LAN link/VLAN, একই group ও VIP, HSRP version এবং দুই router-এর মধ্যে HSRP যোগাযোগ দেখুন।

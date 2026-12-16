@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/06-security-mg
 **Module:** 06 — Security, Management, Wireless and VoIP  
 **Time:** About 90 minutes  
 **Prerequisites:** [Router CLI](../03-cli-core-services/08-router-cli-basics.md), [IPv4 Addressing](../02-ipv4-subnetting/05-ipv4-addressing.md)  
-**Lab file:** No new `.pkt` is supplied; build the topology in Packet Tracer. Additional SSH troubleshooting practice: [fault script](../../../pkt-files/troubleshooting/broken-06-ssh-lockout.ios).
+**Lab file:** No new `.pkt` is supplied; build the topology in Packet Tracer. Additional SSH troubleshooting practice: [fault script](../../../labs/faults/broken-06-ssh-lockout.ios).
 
 ## Learning objectives
 
@@ -152,6 +152,38 @@ Lower numbers are more severe. The `informational` threshold generally includes 
 - **NTP unsynchronized:** Check server service, IP reachability, time and `show ntp status`; simulator time advancement or support may be limited.
 - **No Syslog:** Check server service/IP, `logging host`, severity threshold and the router event.
 - **Interface down:** Check cables, switch ports and router `no shutdown`. Obtain authorization and ensure recovery access before changing configuration or credentials on real equipment.
+
+## Additional lab: identify SSH lockout and recover via console
+
+First test the SSH baseline above and save a **separate `.pkt` copy**. Use this fault only in an isolated simulator; never on a remote-only device without confirmed local console recovery. Initially record R1 `show ip ssh`, `show running-config`, `show ip interface brief` and the actual result of `ssh -l labadmin 192.168.10.1` from the PC; do not expose secrets in logs.
+
+Apply the fault on R1's **console CLI** (this intentionally disables access):
+
+```text
+enable
+configure terminal
+line vty 0 4
+ no login local
+ transport input none
+end
+show running-config
+```
+
+Try a new SSH connection from the PC and separately check network reachability with `ping 192.168.10.1`. Ping can work while SSH is rejected. Inspect VTY configuration and `show ip ssh` on the R1 console; an RSA key alone does not prove authentication or VTY transport is correct. This test also corresponds to [broken-lab case 06](../07-troubleshooting-practice/27-broken-labs-challenge.md).
+
+**Recovery**, on the same R1 console, provided the baseline local user/key exist and are authorized:
+
+```text
+configure terminal
+line vty 0 4
+ login local
+ transport input ssh
+end
+show ip ssh
+show running-config
+```
+
+Open a **new** SSH session from the PC, test login and `exit`, and record ping, SSH and console results separately. Other VTY lines or AAA policies also require review if present. Only after restoring the lab baseline, run `copy running-config startup-config` if appropriate; do not save the fault configuration. Packet Tracer command and SSH support vary by model/version; this run has not been performed here.
 
 ## 8. Quiz
 

@@ -107,6 +107,108 @@ Look for extended ACL deny/permit match counters, the inbound ACL on G0/0, and a
 - **Translation table empty:** Check inside/outside designation, NAT ACL, overload interface and new traffic.
 - Before changing ACLs/NAT on real devices, obtain authorization and verify existing policy and a rollback plan.
 
+## Additional lab 1: standard ACL and HTTP-only extended ACL
+
+This is a **separate project** from the NAT lab above; rebuild the two subnets from the [original ACL scenario](../../ccna-fundamentals/07-acl-nat.md). R1 G0/0 → SW1 → PC-A (`192.168.1.10/24`) and PC-B (`192.168.1.11/24`), both gateway `192.168.1.1`; R1 G0/1 → SW2 → HTTP Server (`192.168.2.10/24`, gateway `192.168.2.1`). Enable HTTP and a test page on Server-PT. Do not reuse an IP across devices.
+
+**R1 base configuration:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+ exit
+end
+show ip interface brief
+show ip route
+```
+
+Record baseline server IP ping and `http://192.168.2.10` from PC-A and PC-B. Then, on a saved copy, apply the destination-facing G0/1 outbound standard ACL on **R1**:
+
+```text
+configure terminal
+access-list 10 deny host 192.168.1.10
+access-list 10 permit any
+interface gigabitEthernet 0/1
+ ip access-group 10 out
+end
+show access-lists
+show ip interface gigabitEthernet 0/1
+```
+
+Expect PC-A → server ping and HTTP denied, but the same PC-B tests permitted. Compare `show access-lists` counters and interface direction before/after; this blocks all routed IP traffic from PC-A to that server subnet, not just HTTP. Direct Layer 2 traffic within one LAN does not cross this routed ACL.
+
+On a **second copy**, with no standard ACL and the same baseline, add an HTTP-only extended ACL:
+
+```text
+configure terminal
+access-list 101 deny tcp host 192.168.1.10 host 192.168.2.10 eq 80
+access-list 101 permit ip any any
+interface gigabitEthernet 0/0
+ ip access-group 101 in
+end
+show access-lists
+show ip interface gigabitEthernet 0/0
+```
+
+Expect a new browser request from PC-A denied but ICMP ping permitted, and HTTP from PC-B permitted; record counters and actual outcomes. Rule order and implicit deny matter. A prior ACL or browser cache/old connection can confuse results—use the new copy and new requests. Save configuration after testing if appropriate; `permit ip any any` is a lab demonstration, not a production policy.
+
+## Additional lab 2: PAT and default route to a test ISP router
+
+This is also a **separate isolated project**. PC0 `192.168.1.10/24`, gateway `192.168.1.1` → SW1 → R1 G0/0. R1 G0/1 `203.0.113.2/30` ↔ ISP G0/0 `203.0.113.1/30`; ISP Loopback0 `198.51.100.1/32` is the remote test destination. `203.0.113.0/24` and `198.51.100.0/24` are documentation prefixes; this is not the real Internet.
+
+**R1 CLI:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+ exit
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface gigabitEthernet 0/1 overload
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+end
+show ip interface brief
+show ip route
+```
+
+**ISP CLI:**
+
+```text
+enable
+configure terminal
+hostname ISP
+interface gigabitEthernet 0/0
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+ exit
+interface loopback 0
+ ip address 198.51.100.1 255.255.255.255
+end
+show ip interface brief
+show ip route
+```
+
+First verify both routers' WAN link and direct ping. Send `ping 198.51.100.1` from PC0 and promptly inspect `show ip nat translations`, `show ip nat statistics` and `show access-lists` on R1. Expect an inside-local `192.168.1.10` to inside-global `203.0.113.2` translation; ICMP translations may expire quickly. ISP return traffic goes to its directly connected `203.0.113.0/30`; adding a private subnet route on ISP could allow a test to succeed another way even without PAT and mislead you. Keep a saved copy and rollback before testing what happens without NAT.
+
+If there is no translation, check inside/outside markings, ACL 1, default route, gateways, interface state and fresh traffic. Exact tables and feature support differ by IOS/Packet Tracer version. Neither lab has been run here in Packet Tracer; expected outcomes are not observed results.
+
 ## 6. Quiz
 
 <details><summary>1. In what order are ACL rules matched?</summary>

@@ -90,6 +90,40 @@ Admin PC ও server-এ table অনুযায়ী static IP/mask/gateway �
 4. AP DHCP address ও controller খুঁজে join করতে পেরেছে কি না WLC/AP status-এ দেখুন। Join না হলে power, DHCP, discovery ও management reachability ঠিক করুন; connected ধরে নেবেন না।
 5. Laptop-এ wireless module থাকলে **PC Wireless** দিয়ে `Lab-Campus`-এ একই key-তে যুক্ত হন। `ipconfig`-এ `.50–.149`-এর address ও gateway এবং `ping 192.168.10.1` যাচাই করুন। GUI, supported security mode বা CAPWAP behavior version অনুযায়ী আলাদা হতে পারে; বাস্তব ফল নিজে নথিবদ্ধ করুন।
 
+## অতিরিক্ত lab: WRT300N-কে LAN access point হিসেবে ব্যবহার
+
+এটি উপরের home-router lab থেকে **আলাদা topology**: এখানে WRT-র WAN/Internet port ব্যবহার করা হবে না, DHCP ও routing দেবে R1। একই subnet-এ একটি router, একটি switch, একটি WRT300N, wired PC ও wireless laptop ব্যবহার করুন। Model/port অনুযায়ী cable বাছুন।
+
+```text
+Wired PC .10 -- SW1 -- R1 G0/0 .1 (DHCP)
+                 `-- WRT Ethernet 1 LAN .2 ))) Laptop DHCP
+                         192.168.30.0/24
+```
+
+R1-এর user EXEC থেকে:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.30.1 192.168.30.20
+ip dhcp pool WIFI-LAN
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ exit
+end
+show ip interface brief
+show ip dhcp binding
+```
+
+WRT → **GUI → Setup**-এ LAN IP `192.168.30.2/24`, DHCP server **Disabled** করে save করুন। R1 G0/0 ও WRT-এর **Ethernet 1 LAN** আলাদা switch port-এ লাগান; WRT Internet port খালি রাখুন। Wireless settings-এ SSID `Lab-AP`, supported WPA2-Personal/AES ও নিজস্ব lab-only passphrase দিয়ে save করুন। PC-তে `192.168.30.10/24`, gateway `192.168.30.1`; laptop-এ compatible wireless module ও একই SSID/key দিয়ে connect করে DHCP নিন। `.1–.20` exclusion gateway, AP ও wired PC-র static IP সুরক্ষিত রাখে।
+
+Laptop-এ `ipconfig`, `ping 192.168.30.1`, `ping 192.168.30.10`; PC থেকে laptop-এর **প্রকৃত lease**-এ ping করুন। R1-এ `show ip dhcp binding` দিয়ে lease দেখুন। SSID দেখা কিন্তু IP না পেলে association/security, WRT LAN port ও DHCP Off, R1 pool ও switch link যাচাই করুন। GUI/save করার পর address বদলালে management URL নতুন LAN IP হতে পারে। এই lab-এ internet নেই; Wi-Fi association, DHCP ও local ping তিনটি আলাদা ফল। WRT-এর NAT/WAN router mode এ lab-এর নকশা নয়। Packet Tracer-এ এখানে চালানো হয়নি।
+
 ## ৪. সমস্যা সমাধান
 
 - **SSID দেখা যায় না:** AP power, radio, WLAN enabled ও AP-controller join দেখুন; client range ও compatible band-ও পরীক্ষা করুন।

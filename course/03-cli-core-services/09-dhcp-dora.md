@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/03
 **মডিউল:** ০৩ — Cisco CLI ও Core Services  
 **সময়:** প্রায় ৭৫ মিনিট  
 **পূর্বশর্ত:** [Router CLI ও প্রথম LAN Lab](08-router-cli-basics.md)  
-**ল্যাব ফাইল:** [DHCP `.pkt`](../../pkt-files/labs/lesson-03-dhcp.pkt); নিচের topology চাইলে নিজেও তৈরি করুন।
+**ল্যাব ফাইল:** [DHCP `.pkt`](../../labs/pkt/labs/lesson-03-dhcp.pkt); নিচের topology চাইলে নিজেও তৈরি করুন।
 
 ## শেখার লক্ষ্য
 
@@ -112,6 +112,68 @@ ip helper-address 192.168.20.10
 ```
 
 IOS-এ `ip helper-address` কেবল DHCP নয়, default-এ আরও কিছু UDP broadcast relay করতে পারে; বাস্তব network-এ নিরাপত্তা ও device documentation বিবেচনা করুন।
+
+### হাতে-কলমে relay lab: DHCP server অন্য subnet-এ
+
+এটি উপরের local-DHCP lab থেকে **আলাদা topology**। দুটি 1941 router, একটি switch ও PC0 নিন। R1 G0/0 → switch → PC0; R1 G0/1 → R2 G0/0। Model অনুযায়ী port ও cable যাচাই করুন। R2 এখানে DHCP server; এটি প্রথম lab-এর router pool নয়।
+
+```text
+PC0 (DHCP) -- SW1 -- R1 G0/0 .1      R1 G0/1 .1 ---- .2 R2 G0/0
+                     192.168.10.0/24      192.168.20.0/24       DHCP pool: 192.168.10.0/24
+```
+
+| Device | Interface / address | ভূমিকা |
+| --- | --- | --- |
+| PC0 | DHCP | `192.168.10.0/24` থেকে lease নেবে |
+| R1 | G0/0 `192.168.10.1/24` | Client gateway ও relay |
+| R1 | G0/1 `192.168.20.1/24` | R2-র দিকে directly connected |
+| R2 | G0/0 `192.168.20.2/24` | Remote DHCP server ও return route |
+
+প্রথমে **R1 CLI**-তে client-facing interface-এ helper বসান:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.10.1 255.255.255.0
+ ip helper-address 192.168.20.2
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+ exit
+end
+show ip interface brief
+ping 192.168.20.2
+```
+
+এরপর **R2 CLI**-তে remote client subnet-এর pool ও R1-এর দিকে return route দিন:
+
+```text
+enable
+configure terminal
+hostname R2
+interface gigabitEthernet 0/0
+ ip address 192.168.20.2 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp pool REMOTE
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ exit
+ip route 192.168.10.0 255.255.255.0 192.168.20.1
+end
+show ip interface brief
+show ip route
+show ip dhcp pool
+```
+
+R1-এ প্রথম ping R2 এখনও configure না থাকলে ব্যর্থ হতে পারে; R2 configure করে আবার চালান। PC0 → **Desktop → IP Configuration → DHCP**, তারপর Command Prompt-এ `ipconfig`। Expect: `192.168.10.0/24`-এ `.1–.20`-এর বাইরের lease, gateway `192.168.10.1`। নির্দিষ্ট lease সংখ্যা ধরে নেবেন না; পুরোনো lease বা simulator version-এর কারণে ভিন্ন হতে পারে। R2-তে `show ip dhcp binding` ও `show ip dhcp pool`, R1-এ `show running-config` ও `show ip interface brief` দেখুন। PC0 থেকে gateway এবং `192.168.20.2` ping পরীক্ষা করুন। সফল হলে উভয় router-এ `copy running-config startup-config` দিয়ে save করুন।
+
+Relay client-এর broadcast request গ্রহণ করে server-এ forward করে এবং client-facing subnet-এর তথ্য যোগ করে; server সেই subnet-এর pool থেকে lease বেছে নেয়। R2-র return route না থাকলে relay interface-এ reply ফেরার পথ নাও থাকতে পারে। Lease না এলে link/VLAN, helper **client-facing** interface-এ আছে কি না, R2 pool network, exclusion, return route ও DHCP service দেখুন। PC-তে `169.254.x.x` DHCP failure-এর ইঙ্গিত হতে পারে, কিন্তু একে একা root cause মনে করবেন না। DHCP discovery প্রথমে link/STP convergence-এর সময় ব্যর্থ হলে পুনরায় চেষ্টা করুন। এই lab Packet Tracer-এ এখানে চালানো হয়নি।
 
 ## ৫. সমস্যা সমাধান
 

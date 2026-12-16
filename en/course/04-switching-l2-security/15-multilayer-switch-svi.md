@@ -100,6 +100,43 @@ ping 192.168.20.10
 
 From PC2 run `ping 192.168.20.1` and `ping 192.168.10.10`. An initial ping packet may time out during ARP resolution; retry. PC0 finds its local gateway MAC and sends a frame to it; SW1 performs a route lookup and sends a new local frame into VLAN 20. Test the return path too. No internet route is configured outside this lab.
 
+## Controlled fault lab: SVI state and Layer 3 forwarding
+
+First make the topology above work and save a **separate simulator copy**. Record same-VLAN PC0 ↔ PC1, both gateways and PC0 ↔ PC2 pings, `show vlan brief`, `show ip interface brief`, `show ip route` and `show running-config`. Test the two faults below one at a time only in an isolated lab, not production.
+
+### Fault A: disable Layer 3 forwarding
+
+On SW1:
+
+```text
+configure terminal
+no ip routing
+end
+show running-config
+show ip interface brief
+show ip route
+```
+
+Retest PC0 → PC1 (same VLAN), PC0 → `192.168.10.1` and PC0 → PC2 (`192.168.20.10`). Same-VLAN switching and local gateway ping may work, but inter-VLAN forwarding is expected to fail. SVI `up/up` alone does not prove inter-VLAN routing is enabled. Exact output varies by model.
+
+Restore SW1 using `configure terminal`, `ip routing`, `end`; retest inter-VLAN ping both ways and routes.
+
+### Fault B: disable all VLAN 20 forwarding access links
+
+First restore and verify the baseline. In this specific topology, confirm no other active port/trunk carries VLAN 20 besides Fa0/3–4, then on SW1:
+
+```text
+configure terminal
+interface range fastEthernet 0/3 - 4
+ shutdown
+end
+show vlan brief
+show ip interface brief
+show interfaces status
+```
+
+**Observe** how VLAN 20 SVI operational state and routes change; SVI autostate varies by model/platform. Restore both ports with `no shutdown`, wait for convergence and retest the SVI and PC0 ↔ PC2 ping. Another active VLAN 20 trunk or port can keep the SVI up. Record results, corrections and timing; save the correct configuration if needed. This lab has not been run here in Packet Tracer.
+
 ## 4. Troubleshooting
 
 - **SVI down:** Check that the VLAN exists and is active, its access port is up/forwarding, and the SVI has `no shutdown`.

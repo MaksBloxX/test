@@ -152,6 +152,61 @@ show ipv6 route
 
 Expect the transit link up and OSPFv3 neighbor state `FULL`. Look for an OSPF-learned route to remote `2001:db8:20::/64` on R1 and `2001:db8:10::/64` on R2. Then ping in both directions using the PCs' recorded full SLAAC addresses. Output, convergence and command support vary by simulator/model/version; do not claim success without running the test.
 
+## Alternative lab: explicit link-local gateways and a static PC
+
+The original [IPv6 scenario](../../lessons/18-ipv6-slaac-routing.md) uses SLAAC for PC0 but a static PC1, making a fixed test destination easy to repeat. Save a **separate copy of the base topology** above; R1/R2 global addresses and `ipv6 unicast-routing` are already configured. Make these changes only in an isolated lab.
+
+```text
+PC0 SLAAC -- R1 LAN fe80::1 -- 2001:db8:12::/64 -- R2 LAN fe80::2 -- PC1 static
+ 2001:db8:10::/64                                               2001:db8:20::10/64
+```
+
+On the **R1 LAN interface** and **R2 LAN interface**, respectively:
+
+```text
+! R1 only
+configure terminal
+interface gigabitEthernet 0/0
+ ipv6 address fe80::1 link-local
+end
+show ipv6 interface brief
+```
+
+```text
+! R2 only
+configure terminal
+interface gigabitEthernet 0/0
+ ipv6 address fe80::2 link-local
+end
+show ipv6 interface brief
+```
+
+Select **Desktop → IP Configuration → IPv6 Auto Config** on PC0; verify its actual global address and RA-provided `fe80::1` gateway in `ipconfig` or the GUI. Set PC1 IPv6 Static: address `2001:db8:20::10`, prefix length `64`, gateway `fe80::2`. RA can take time; GUI and output differ by model/version. A link-local gateway is for its local link; do not use `fe80::2` as a remote host address. SLAAC does not guarantee DNS delivery in this example.
+
+### First static, then OSPFv3 on the same copy
+
+For the static stage apply the **Lab A** routes above on both routers. Expect `S 2001:db8:20::/64` on R1 and `S 2001:db8:10::/64` on R2 in `show ipv6 route`. From PC0 run `ping 2001:db8:20::10`; from PC1 run `ping <PC0's actual global IPv6>`. The first packet can time out during Neighbor Discovery.
+
+To observe OSPFv3 separately on the same copy, remove **only these lab routes**; on R1:
+
+```text
+configure terminal
+no ipv6 route 2001:db8:20::/64 2001:db8:12::2
+end
+show ipv6 route
+```
+
+On R2:
+
+```text
+configure terminal
+no ipv6 route 2001:db8:10::/64 2001:db8:12::1
+end
+show ipv6 route
+```
+
+Then apply **Lab B** process 1 and interface-level `ipv6 ospf 1 area 0` above to each correct router. On both routers inspect `show ipv6 ospf neighbor` and `show ipv6 route`; expect the transit neighbor FULL and remote prefixes marked `O`. Repeat PC ping in both directions. If static routes remain, their lower administrative distance can leave `S` in the table even when OSPF adjacency exists. Use `show ipv6 route ospf` if the model supports it; otherwise inspect the complete `show ipv6 route`. Record unsupported OSPFv3 commands or failed auto-configuration as limitations, not successes. To save, run `copy running-config startup-config` on both routers. This lab has not been run here in Packet Tracer.
+
 ## 5. Troubleshooting
 
 - **PC gets no address:** Check the LAN link, router `ipv6 unicast-routing`, interface IPv6 address and RA/Auto Config support.

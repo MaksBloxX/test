@@ -24,3 +24,6 @@ Thumbs.db
 # MkDocs portal staging and static output (regenerate from source)
 /build/
 /site/
+
+# Pytest cache
+.pytest_cache/

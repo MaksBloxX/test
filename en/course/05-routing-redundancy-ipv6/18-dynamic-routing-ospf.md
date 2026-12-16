@@ -157,6 +157,114 @@ Expect the transit interfaces up and the two-router neighbor state `FULL`. R1 sh
 
 The two-router topology above has only one transit link: if it fails there is no alternate path. Dynamic routing does not create a spare link by itself. In the [original three-router lab](../../../lessons/13-dynamic-routing-ospf.md), configure addressing and OSPF adjacencies on its redundant topology, inspect routes on all three routers, then disable one link and recheck routes and ping after convergence. Do not claim failover succeeded until you test it in the simulator.
 
+## Extended lab: three-router redundant triangle
+
+This is a **separate project** from the two-router lab above. Use three 2911 routers (three Gigabit ports each), three switches and three PCs to build the [original redundant scenario](../../lessons/13-dynamic-routing-ospf.md). The three router-to-router links use separate cables; check model, ports and cable type. No ready-made `.pkt` is claimed.
+
+```text
+                         R3 -- SW3 -- PC3 192.168.3.10/24
+                        /  \
+           10.0.23.0/30    10.0.13.0/30
+                      /      \
+ PC2 -- SW2 -- R2 ======== R1 -- SW1 -- PC1
+ 192.168.2.10  10.0.12.0/30          192.168.1.10
+```
+
+| Router | G0/0 LAN / gateway | G0/1 | G0/2 |
+| --- | --- | --- | --- |
+| R1 | `192.168.1.1/24` | `10.0.12.1/30` → R2 G0/1 | `10.0.13.1/30` → R3 G0/2 |
+| R2 | `192.168.2.1/24` | `10.0.12.2/30` → R1 G0/1 | `10.0.23.1/30` → R3 G0/1 |
+| R3 | `192.168.3.1/24` | `10.0.23.2/30` → R2 G0/2 | `10.0.13.2/30` → R1 G0/2 |
+
+PC1/PC2/PC3 use `192.168.1.10/24`, `192.168.2.10/24`, `192.168.3.10/24` respectively; each gateway is its local router's LAN `.1`. Use **Desktop → IP Configuration → Static** on PCs. Run each block **only on the named router**; all three protocol configurations use area 0 and passive LAN interfaces.
+
+**R1:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2
+ ip address 10.0.13.1 255.255.255.252
+ no shutdown
+ exit
+router ospf 1
+ router-id 1.1.1.1
+ passive-interface gigabitEthernet 0/0
+ network 192.168.1.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+end
+```
+
+**R2:**
+
+```text
+enable
+configure terminal
+hostname R2
+interface gigabitEthernet 0/0
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+ exit
+router ospf 1
+ router-id 2.2.2.2
+ passive-interface gigabitEthernet 0/0
+ network 192.168.2.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+end
+```
+
+**R3:**
+
+```text
+enable
+configure terminal
+hostname R3
+interface gigabitEthernet 0/0
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2
+ ip address 10.0.13.2 255.255.255.252
+ no shutdown
+ exit
+router ospf 1
+ router-id 3.3.3.3
+ passive-interface gigabitEthernet 0/0
+ network 192.168.3.0 0.0.0.255 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+end
+```
+
+`0.0.0.255` is the wildcard for `/24`, `0.0.0.3` for `/30`. An OSPF network statement matches interfaces for process participation; the passive LAN is advertised but sends no neighbor hellos. In a fresh lab set unique router IDs at process startup; changing an active process ID may require a restart, considered only in an authorized lab.
+
+On each router inspect `show ip interface brief`, `show ip ospf neighbor` and `show ip route`. Expect FULL adjacency with the neighbor on each point-to-point Ethernet segment and `O` routes to remote LANs; verify PC1 ↔ PC2 and PC1 ↔ PC3 ping in both directions. Wait for OSPF convergence and retry initial ARP timeouts. Check that other static routes are not masking this test.
+
+**Failover test:** only on a saved copy of this isolated project, disconnect the R1–R2 link. After convergence inspect neighbor and route tables again on R1 and R2 and repeat PC1 ↔ PC2 ping; expect the alternate R1 → R3 → R2 path. Restore the link and retest state and ping. Record actual next hops, interfaces and times before and after; a diagram alone is not route-table evidence. If neighbors do not form, inspect WAN up/up, `/30` on both ends, area, router IDs, passive status and hello/timers/model support. Use a separate copy for RIP on the same topology; do not mix RIP and OSPF and confuse protocol results. This lab has not been run here in Packet Tracer.
+
 ## 5. Troubleshooting
 
 - **No neighbor:** Check interface up/up, IP/mask on the same link, OSPF network statements, area and whether the transit interface is accidentally passive.

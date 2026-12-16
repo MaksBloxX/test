@@ -50,5 +50,12 @@ This sequential course is being built from networking fundamentals to enterprise
 
 25. [Troubleshooting Methodology](07-troubleshooting-practice/25-troubleshooting-methodology.md)
 26. [Practice Lab Guide](07-troubleshooting-practice/26-practice-lab-guide.md)
+27. [Broken Labs Challenge](07-troubleshooting-practice/27-broken-labs-challenge.md)
 
-The remaining lessons are still being migrated. The original lessons and lab files are retained until their content has been migrated and verified.
+## Module 08 — Enterprise Capstone
+
+28. [Enterprise Capstone: Design and Baseline](08-enterprise-capstone/28-enterprise-capstone-design.md)
+29. [Enterprise Capstone: Services, Security and Failover](08-enterprise-capstone/29-capstone-services-failover.md)
+30. [Final Assessment and Network Handover](08-enterprise-capstone/30-final-assessment.md)
+
+Drafts for all 30 lessons are present; full migration and content-parity review are still in progress. The original lessons and lab files are retained until their content has been migrated and verified.

@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/03
 **মডিউল:** ০৩ — Cisco CLI ও Core Services  
 **সময়:** প্রায় ১২০ মিনিট  
 **পূর্বশর্ত:** [DNS ও HTTP Server](10-dns-http-server.md)  
-**ল্যাব ফাইল:** [FTP](../../pkt-files/practice/FTP-Server.pkt) · [Email](../../pkt-files/practice/Email-Server.pkt) · [Printer](../../pkt-files/practice/office-shared-printer-network.pkt)। নিচের সমন্বিত lab চাইলে নিজে তৈরি করুন; প্রস্তুত ফাইলের address plan আলাদা হতে পারে।
+**ল্যাব ফাইল:** [FTP](../../labs/pkt/practice/FTP-Server.pkt) · [Email](../../labs/pkt/practice/Email-Server.pkt) · [Printer](../../labs/pkt/practice/office-shared-printer-network.pkt)। নিচের সমন্বিত lab চাইলে নিজে তৈরি করুন; প্রস্তুত ফাইলের address plan আলাদা হতে পারে।
 
 ## শেখার লক্ষ্য
 
@@ -100,6 +100,90 @@ Address/domain, server IP, user/password, SMTP/POP3 service ও routing পর�
 ## ৬. Shared printer যাচাই
 
 PC0 ও PC1 থেকে `ping 192.168.20.20` চালান এবং প্রয়োজনে Simulation mode-এ **Add Simple PDU** দিয়ে পরীক্ষা করুন। Printer IP, mask, gateway, port status ও অন্য device-এর সঙ্গে IP conflict আছে কি না দেখুন। এই পরীক্ষা network reachability দেখায়; Packet Tracer-এ পূর্ণ print queue বা driver behavior সবসময় simulate নাও হতে পারে। বাস্তব printer-এ উপযুক্ত driver, protocol ও permission দিয়ে একটি test page আলাদাভাবে পরীক্ষা করতে হবে।
+
+## অতিরিক্ত lab ১: FTP-র পৃথক server subnet
+
+এটি উপরের integrated lab থেকে **আলাদা project** এবং [মূল FTP scenario](../../Extras/ftp-server-lab.md)-এর address plan ব্যবহার করে। R1 G0/0 → SW1 → PC0–PC3; R1 G0/1 → FTP Server সংযোগ দিন। Server-এর gateway ছাড়া remote PC-তে reply ফেরার পথ থাকবে না।
+
+| Device | Address / mask | Gateway |
+| --- | --- | --- |
+| R1 G0/0 | `192.168.1.1 / 255.255.255.0` | — |
+| R1 G0/1 | `10.10.10.1 / 255.255.255.0` | — |
+| FTP Server | `10.10.10.2 / 255.255.255.0` | `10.10.10.1` |
+| PC0, PC1, PC2, PC3 | যথাক্রমে `192.168.1.2`, `.3`, `.4`, `.5` /24 | `192.168.1.1` |
+
+**R1 CLI**-তে, নিজের isolated lab-এ:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.10.10.1 255.255.255.0
+ no shutdown
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+```
+
+Save prompt-এ default filename গ্রহণ করুন। দুই subnet directly connected; এই এক-router topology-তে static route লাগে না। Server ও PC-তে **Desktop → IP Configuration → Static** দিয়ে table-এর মান দিন। Server → **Services → FTP → On**, নিজের lab-only user/password ও প্রয়োজনীয় list/read/write permission দিন; delete/rename পরীক্ষা না করলে সেগুলো প্রয়োজন নেই।
+
+PC0-তে Text Editor দিয়ে `notes.txt` save করুন; Command Prompt-এ `dir`, `ping 192.168.1.1`, `ping 10.10.10.2`। তারপর `ftp 10.10.10.2` দিয়ে login; `ftp>` prompt-এ `dir`, `put notes.txt`, `dir`, `quit` চালান। PC1 থেকে login করে `get notes.txt`, `quit`, তারপর PC1-এর command prompt-এ `dir` দিয়ে local file দেখুন। Server file list এবং transfer message-ও পরীক্ষা করুন। নামের space simulator-এ সমস্যা করতে পারে, তাই সরল filename ব্যবহার করুন। Ping সফল হওয়া FTP login বা transfer-এর প্রমাণ নয়। FTP encrypted নয়; real credentials ব্যবহার করবেন না।
+
+## অতিরিক্ত lab ২: দুই subnet-এ email send ও receive
+
+এটি আরেকটি **স্বতন্ত্র project**, [মূল email scenario](../../Extras/email-server-lab.md)-এর plan অনুসারে। R1 G0/0 → SW1 → PC0; R1 G0/1 → SW2 → PC1 ও Email Server। আগের FTP router-এর address plan এখানে একসঙ্গে ব্যবহার করবেন না।
+
+| Device | Static address / mask | Gateway |
+| --- | --- | --- |
+| R1 G0/0 | `192.168.10.1 / 255.255.255.0` | — |
+| R1 G0/1 | `192.168.20.1 / 255.255.255.0` | — |
+| PC0 | `192.168.10.3 / 255.255.255.0` | `192.168.10.1` |
+| PC1 | `192.168.20.2 / 255.255.255.0` | `192.168.20.1` |
+| Email Server | `192.168.20.3 / 255.255.255.0` | `192.168.20.1` |
+
+R1-এ উপরের integrated lab-এর দুই interface configuration ব্যবহার করুন: G0/0 `192.168.10.1/24`, G0/1 `192.168.20.1/24`, উভয়ে `no shutdown`। এই variant-এ PC-তে DHCP নয়, table অনুযায়ী static দিন। `show ip interface brief` ও `show ip route`-এ interfaces ও connected subnet যাচাই করুন।
+
+Server → **Services → EMAIL**: SMTP ও POP3 On, domain `university.com` লিখে **Set**, `pc0` ও `pc1` নামে দুই lab-only account তৈরি করুন। নামটি simulator test-এর জন্য, বাস্তব domain বা mail delivery দাবি নয়। PC0 → **Desktop → Email**-এ address `pc0@university.com`, username `pc0`, incoming/outgoing server `192.168.20.3` ও সংশ্লিষ্ট নিজের lab password দিন; PC1-এ `pc1@university.com`, username `pc1` ও একই server দিন। IP সরাসরি ব্যবহারে DNS record প্রয়োজন নেই।
+
+PC0 থেকে PC1-কে mail **Send** করুন; PC1-এ **Receive** করে inbox-এ subject/body দেখুন। উল্টো দিকেও পরীক্ষা করুন। প্রথমে `ping 192.168.20.3` দিয়ে reachability দেখুন, তারপর SMTP ও POP3 service, domain Set, account, client password এবং server gateway পরীক্ষা করুন। Send button চাপা বা server ping সফল হওয়া recipient inbox-এ delivery-এর প্রমাণ নয়। SMTP/POP3 lab transport encrypted ধরে নেবেন না।
+
+উভয় lab-এর GUI ও command simulator version অনুযায়ী ভিন্ন হতে পারে; Packet Tracer-এ এখানে কোনো ফল চালিয়ে নিশ্চিত করা হয়নি।
+
+## অতিরিক্ত lab: DHCP office ও static network printer
+
+এটি আগের integrated topology থেকে **আলাদা project**, [মূল printer scenario](../../Extras/office-shared-printer-lab.md)-এর address plan ব্যবহার করে। একটি 1941 router, 2960 switch, তিনটি PC ও Printer-PT নিন; সব device switch-এ সংযুক্ত করুন। R1 G0/0 `192.168.1.1/24`, printer `192.168.1.10/24` gateway `192.168.1.1`; PC0–PC2 DHCP।
+
+**R1 CLI:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp pool OFFICE_LAN
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip dhcp binding
+```
+
+Save prompt-এ default filename গ্রহণ করুন। Printer → **Config → Settings**-এ gateway `192.168.1.1`, **Config → FastEthernet0**-এ port On ও static IP `192.168.1.10`, mask `255.255.255.0` দিন। তিন PC-তে **Desktop → IP Configuration → DHCP**; `.11` বা পরে উপলব্ধ address প্রত্যাশিত, নির্দিষ্ট PC-র lease number নিশ্চিত নয়। Exclusion static printer address dynamic allocation থেকে বাদ রাখে; existing duplicate lease থাকলে আলাদাভাবে সমাধান করুন।
+
+প্রতিটি PC-তে `ipconfig`, `ping 192.168.1.10` ও `arp -a` চালান; প্রথম ping ARP-এ timeout হলে পুনরায় চেষ্টা করুন। Packet Tracer-এ **Add Simple PDU** দিয়ে PC → printer ICMP test-ও করতে পারেন। Port status/cable, subnet mask, duplicate IP ও lease binding মিলিয়ে দেখুন। একই subnet-এ direct communication-এর জন্য gateway লাগে না, তবে অন্য subnet থেকে reply পাঠাতে printer-এর উপযুক্ত gateway দরকার। Static IP ছাড়াও সঠিক DHCP reservation ব্যবহার করা যায়। Ping/PDU শুধু reachability—বাস্তব print queue, driver, permissions বা successful print job প্রমাণ নয়। Packet Tracer-এ এখানে এই নতুন run করা হয়নি।
 
 ## ৭. কুইজ
 

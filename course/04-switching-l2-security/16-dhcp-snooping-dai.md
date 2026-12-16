@@ -134,6 +134,23 @@ end
 
 Rollback-এর পরও snooping configuration রয়ে যায়। Production-এ যেকোনো পরিবর্তনের আগে অনুমোদিত change ও recovery plan অনুসরণ করুন।
 
+## Controlled rogue-DHCP পরীক্ষা ও evidence matrix
+
+আগের lab-এর একটি **আলাদা copy** নিন। আগে R1-এর legitimate DHCP দিয়ে PC0/PC1-এ gateway `192.168.10.1` এবং SW1-এর `show ip dhcp snooping`, `show ip dhcp snooping binding`-এ সম্ভব হলে client VLAN/port record করুন। Fa0/3 যেন untrusted থাকে। পরীক্ষা শুধু বিচ্ছিন্ন simulator-এ; বাস্তব network-এ rogue DHCP চালাবেন না।
+
+Fa0/3-এ optional Server-PT: static `192.168.10.254/24`, gateway `192.168.10.1`। **Services → DHCP**-এ একটি isolated test pool তৈরি করুন: start `192.168.10.201`, mask `255.255.255.0`, maximum 10, প্রস্তাবিত gateway `192.168.10.254`; server address `.254` যেন router-এর legitimate pool থেকে বাদ থাকে। এটি ইচ্ছাকৃত ভুল gateway, production example নয়। DHCP service On করার আগে baseline copy রাখুন।
+
+Client lease renew করে বা নতুন client ব্যবহার করে প্রকৃত IP/gateway, SW1 trusted interface ও simulator-এ DHCP Offer/ACK পর্যবেক্ষণ করুন। Legitimate ও rogue pool একই VLAN-এ কাজ করে, তাই **একবার legitimate lease পাওয়া মাত্রই rogue filtering প্রমাণ হয় না**: DHCP race, cached lease বা simulator সীমা ফল প্রভাবিত করতে পারে। সমর্থিত হলে switch counters ও Simulation event-এ untrusted Fa0/3 থেকে rogue Offer/ACK drop-এর পৃথক evidence নিন। কাজ শেষে rogue service Off করুন।
+
+| পর্যবেক্ষণ | নিরাপদ সিদ্ধান্ত |
+| --- | --- |
+| Client gateway `.1`, কিন্তু rogue Offer/drop দেখা যায়নি | Legitimate lease পেয়েছে; filtering এখনও প্রমাণিত নয়। |
+| Client gateway `.254` | Policy বা simulator support ব্যর্থ/ভুল; সফল বলে রিপোর্ট নয়। |
+| দুই client binding সঠিক VLAN/port-এ দেখা যায় | এই run-এ binding evidence আছে; DAI enforcement আলাদা পরীক্ষা। |
+| DAI config দেখা যায় কিন্তু inactive/কোনো নির্ভরযোগ্য counter নেই | DAI enforcement **অযাচাইকৃত**। |
+
+DAI stage-এর আগে binding সঠিক ও feature supported কি না যাচাই করুন। Static server `.254`-এর DHCP binding নেই; তাকে অকারণে trusted করবেন না। DAI-র জন্য static host-এ device-supported ARP ACL বা অন্য অনুমোদিত পরিকল্পনা লাগতে পারে। DAI-এর পরে বৈধ client traffic ভাঙলে পূর্বের section-এর `no ip arp inspection vlan 10` rollback ব্যবহার করে পুনরায় test করুন। `show ip dhcp binding` router lease table আর `show ip dhcp snooping binding` switch database—দুটি আলাদা। Packet Tracer-এ এই নতুন test চালানো হয়নি।
+
 ## ৬. সমস্যা সমাধান
 
 - **DHCP lease নেই:** link, VLAN, router pool, snooping VLAN ও শুধুমাত্র সঠিক uplink trusted কি না দেখুন।

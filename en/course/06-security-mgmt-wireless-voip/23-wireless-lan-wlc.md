@@ -90,6 +90,40 @@ Give the admin PC and server their static IP/mask/gateway from the table. Under 
 4. Check WLC/AP status to see whether the AP received a DHCP address, discovered and joined the controller. If it did not join, fix power, DHCP, discovery and management reachability; do not assume it connected.
 5. On a laptop with a wireless module, use **PC Wireless** to associate with `Lab-Campus` using the same key. Verify an address in `.50–.149` and gateway with `ipconfig`, then `ping 192.168.10.1`. GUI, supported security modes and CAPWAP behavior vary by version; record actual results yourself.
 
+## Additional lab: use WRT300N as a LAN access point
+
+This is a **separate topology** from the home-router lab above: the WRT WAN/Internet port is not used; R1 supplies DHCP and routing. Use one router, one switch, a WRT300N, a wired PC and a wireless laptop on the same subnet. Choose cables for the model/ports.
+
+```text
+Wired PC .10 -- SW1 -- R1 G0/0 .1 (DHCP)
+                 `-- WRT Ethernet 1 LAN .2 ))) Laptop DHCP
+                         192.168.30.0/24
+```
+
+From R1 user EXEC:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.30.1 192.168.30.20
+ip dhcp pool WIFI-LAN
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ exit
+end
+show ip interface brief
+show ip dhcp binding
+```
+
+Under WRT → **GUI → Setup**, set LAN IP `192.168.30.2/24`, **disable** its DHCP server and save. Connect R1 G0/0 and WRT **Ethernet 1 LAN** to separate switch ports; leave the WRT Internet port empty. In wireless settings save SSID `Lab-AP`, supported WPA2-Personal/AES and your own lab-only passphrase. Set PC to `192.168.30.10/24`, gateway `192.168.30.1`; equip the laptop with a compatible wireless module, connect using the same SSID/key and obtain DHCP. The `.1–.20` exclusion protects the gateway, AP and wired PC static IPs.
+
+On the laptop run `ipconfig`, `ping 192.168.30.1`, `ping 192.168.30.10`; from the PC ping the laptop's **actual lease**. Inspect `show ip dhcp binding` on R1. If SSID is visible but IP missing, check association/security, WRT LAN port and DHCP Off, R1 pool and switch links. After saving a changed GUI address, the management URL may use the new LAN IP. This lab has no Internet; Wi-Fi association, DHCP and local ping are three separate results. WRT NAT/WAN router mode is not this lab's design. It has not been run here in Packet Tracer.
+
 ## 4. Troubleshooting
 
 - **SSID not visible:** Check AP power, radio, WLAN enabled and AP-controller join; also inspect client range and compatible band.

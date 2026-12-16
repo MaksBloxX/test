@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/04
 **মডিউল:** ০৪ — Switching ও Layer 2 Security  
 **সময়:** প্রায় ১২০ মিনিট  
 **পূর্বশর্ত:** [VLAN Fundamentals](12-vlan-fundamentals.md) ও [Trunk এবং Inter-VLAN Routing](13-trunk-inter-vlan-roas.md)  
-**ল্যাব ফাইল:** [Switching `.pkt`](../../pkt-files/labs/lesson-07-switching.pkt)। নিচের তিনটি lab পৃথক topology হিসেবে তৈরি করুন; প্রস্তুত ফাইলের port ও configuration ভিন্ন হতে পারে।
+**ল্যাব ফাইল:** [Switching `.pkt`](../../labs/pkt/labs/lesson-07-switching.pkt)। নিচের তিনটি lab পৃথক topology হিসেবে তৈরি করুন; প্রস্তুত ফাইলের port ও configuration ভিন্ন হতে পারে।
 
 ## শেখার লক্ষ্য
 
@@ -119,6 +119,51 @@ show spanning-tree vlan 10
 ```
 
 দুই প্রান্তে `show etherchannel summary`-এ port-channel ও member port bundled কি না দেখুন; অনেক IOS output-এ `P` bundled বোঝায়। `show interfaces trunk` ও STP state-ও পরীক্ষা করুন। VLAN 10-এর access port-এ দুই পাশে একটি করে একই subnet-এর PC যুক্ত করে ping করুন। একটি member link বিচ্ছিন্ন করে বাকি member ও connectivity দেখুন; failover সফল হয়েছে কি না নিজের simulator-এ যাচাই করুন।
+
+### অতিরিক্ত lab ১: shutdown violation ও নিরাপদ recovery
+
+এটি আগের `restrict` test থেকে আলাদা saved lab copy। SW1 Fa0/1-এ শুধুমাত্র PC0 এবং একই VLAN-এর অন্য port-এ একটি test host রাখুন। আগে PC0 থেকে test host-এ ping করে sticky MAC শেখান; SW1-এ `show port-security address` ও `show port-security interface fastEthernet 0/1` দিয়ে ঠিক কোন MAC অনুমোদিত হয়েছে লিখে রাখুন। Sticky শিখে `maximum 1` ভরার আগেই PC বদলালে violation নাও হতে পারে।
+
+শুধু SW1-এ mode `shutdown` করুন:
+
+```text
+enable
+configure terminal
+interface fastEthernet 0/1
+ switchport port-security violation shutdown
+end
+show port-security interface fastEthernet 0/1
+```
+
+শুধু বিচ্ছিন্ন lab-এ PC0 সরিয়ে **অন্য MAC**-এর PC Fa0/1-এ লাগিয়ে traffic পাঠান। `show port-security interface fastEthernet 0/1`, `show port-security address` এবং `show interfaces fastEthernet 0/1` দিয়ে violation counter ও err-disabled status পরীক্ষা করুন। Model/version অনুসারে output বা simulator সমর্থন আলাদা হতে পারে।
+
+**Recovery:** unauthorized PC সরিয়ে মূল অনুমোদিত PC0 ফিরিয়ে দিন; কারণ ঠিক হওয়ার ও যথাযথ অনুমতির পর SW1-এ:
+
+```text
+configure terminal
+interface fastEthernet 0/1
+ shutdown
+ no shutdown
+end
+show port-security interface fastEthernet 0/1
+show port-security address
+```
+
+PC0 থেকে test host-এ আবার traffic পাঠিয়ে status ও connectivity যাচাই করুন। কেবল port reset করলে অনুমোদনহীন source এখনও যুক্ত থাকলে পুনরায় violation হতে পারে। Sticky entry বদলানো প্রয়োজন হলে আগে MAC, policy ও device-specific command বুঝে অনুমোদিতভাবে করুন; অন্ধভাবে সব secure MAC মুছবেন না। চাইলে সঠিক configuration `copy running-config startup-config` দিয়ে save করুন। স্বয়ংক্রিয় `errdisable recovery` production policy বদলায়, তাই এই lab সেটি চালু করে না।
+
+### অতিরিক্ত lab ২: EtherChannel flags ও STP root
+
+আগের LACP lab-এর আলাদা copy-তে SW1/SW2-র উভয় VLAN 10 PC-তে একই subnet-এর **ভিন্ন** IP দিন; প্রথমে `show etherchannel summary`, `show etherchannel port-channel`, `show interfaces port-channel 1`, `show interfaces trunk` এবং `show spanning-tree vlan 10` উভয় switch-এ চালান। Model অনুযায়ী command support ও output ভিন্ন হতে পারে।
+
+| সাধারণ IOS flag | অর্থ |
+| --- | --- |
+| `S` / `U` | Layer 2 / in use; উদাহরণ `Po1(SU)` |
+| `P` | Physical member bundled |
+| `D` / `I` | Down / stand-alone; অন্য flags-ও থাকতে পারে |
+
+SW1-এ `configure terminal` → `spanning-tree vlan 10 root primary` → `end` দিয়ে root election-এর priority সামঞ্জস্য করুন। উভয় switch-এ আবার `show spanning-tree vlan 10` দেখে প্রকৃত root ID ও port-channel state তুলনা করুন; অন্য device-এর priority আরও কম হলে শুধু command দিয়েই root নিশ্চিত নয়। একটি member cable খুলে summary-তে বাকি `P` member ও দুই PC-র ping দেখুন; cable ফিরিয়ে পুনরায় bundle যাচাই করুন। এক flow সব link-এর মোট bandwidth পাবে এমন নিশ্চয়তা নেই।
+
+আলাদা fault copy-তে দুই পাশে `passive` হলে কেউ LACP negotiation শুরু করে না; অন্তত এক পাশে `active` রাখুন। পরিবর্তনের আগে member speed/duplex, trunk mode, allowed/native VLAN ও rollback plan মিলিয়ে নিন। STP loop বা cable fault কখনো production-এ ইচ্ছাকৃতভাবে তৈরি করবেন না। উভয় অতিরিক্ত lab-এর ফল এখানে Packet Tracer-এ চালিয়ে নিশ্চিত করা হয়নি।
 
 ## ৪. সমস্যা সমাধান
 

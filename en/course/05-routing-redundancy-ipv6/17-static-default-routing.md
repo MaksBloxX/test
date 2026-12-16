@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/05-routing-red
 **Module:** 05 — Routing, Redundancy and IPv6  
 **Time:** About 90 minutes  
 **Prerequisites:** [IPv4 Addressing](../02-ipv4-subnetting/05-ipv4-addressing.md), [Router CLI](../03-cli-core-services/08-router-cli-basics.md)  
-**Lab file:** [Static routing `.pkt`](../../../pkt-files/labs/lesson-02-static-routing.pkt); its ports/IPs may differ from the lab below.
+**Lab file:** [Static routing `.pkt`](../../../labs/pkt/labs/lesson-02-static-routing.pkt); its ports/IPs may differ from the lab below.
 
 ## Learning objectives
 
@@ -114,6 +114,73 @@ PC-A recognizes a remote destination and sends to gateway R1. R1's static route 
 - **Router ping works but end-to-end fails:** Check PC IP/mask/gateway, R1's destination route and R2's return/default route.
 - **Route missing:** Check the command in the correct mode, next-hop reachability and interface state; output varies by model/version.
 - **Specific/default route points the wrong way:** Use `show ip route` to inspect the most-specific matching prefix and next hop. Verify results yourself in the simulator.
+
+## Alternative original lab plan: specific static routes in both directions
+
+The preceding lab used a default route on R2 for return traffic. Now use the separate address plan from the original [two-router scenario](../../lessons/02-static-routing.md) and configure specific routes in both directions. Create a separate `.pkt` or clear the prior configuration first; do not run both plans together. If opening the [retained lab file](../../../labs/pkt/labs/lesson-02-static-routing.pkt), inspect its interfaces and configuration first.
+
+```text
+PC0 -- SW1 -- R1 G0/0       R1 G0/1 ----- R2 G0/1       R2 G0/0 -- SW2 -- PC1
+ .1.10         .1.1                 10.0.0.1/30   10.0.0.2/30         .2.1        .2.10
+       192.168.1.0/24                                          192.168.2.0/24
+```
+
+| Device / port | IP / mask | Gateway |
+| --- | --- | --- |
+| PC0 | `192.168.1.10 / 255.255.255.0` | `192.168.1.1` |
+| R1 G0/0 | `192.168.1.1 / 255.255.255.0` | — |
+| R1 G0/1 | `10.0.0.1 / 255.255.255.252` | — |
+| R2 G0/1 | `10.0.0.2 / 255.255.255.252` | — |
+| R2 G0/0 | `192.168.2.1 / 255.255.255.0` | — |
+| PC1 | `192.168.2.10 / 255.255.255.0` | `192.168.2.1` |
+
+Connect PC0 Fa0 → SW1 Fa0/1, SW1 G0/1 → R1 G0/0, R1 G0/1 → R2 G0/1, R2 G0/0 → SW2 G0/1 and SW2 Fa0/1 → PC1 Fa0. Use straight-through for PC/switch/router links and crossover for direct router–router Ethernet; other cables may work on models supporting auto-MDIX. Match interface names to your model. Set the table values on each PC via **Desktop → IP Configuration → Static**.
+
+**R1 CLI:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+ exit
+ip route 192.168.2.0 255.255.255.0 10.0.0.2
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+```
+
+**R2 CLI:**
+
+```text
+enable
+configure terminal
+hostname R2
+interface gigabitEthernet 0/0
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+ exit
+ip route 192.168.1.0 255.255.255.0 10.0.0.1
+end
+copy running-config startup-config
+show ip interface brief
+show ip route
+```
+
+Accept the default filename at each save prompt. Expect `S 192.168.2.0/24` via `10.0.0.2` on R1 and `S 192.168.1.0/24` via `10.0.0.1` on R2; also inspect connected LAN and WAN routes. From R1 run `ping 10.0.0.2`, from PC0 run `ping 192.168.1.1`, `ping 10.0.0.2`, `ping 192.168.2.10`, and from PC1 run `ping 192.168.1.10`. Retry an initial ARP timeout. These are expectations, not observed results until you run the simulator.
+
+**Return-path test:** only on a saved copy in an isolated lab, issue `no ip route 192.168.1.0 255.255.255.0 10.0.0.1` on R2. Retest ping from PC0 to PC1; the request can reach R2's LAN, but ping fails if the reply lacks a return route. Collect evidence with `show ip route` and `show running-config`, then restore `ip route 192.168.1.0 255.255.255.0 10.0.0.1` on R2 and ping both directions. An existing default or more-specific return route could also carry traffic, so inspect the route table before the fault test. Compare this recovery with [broken-lab case 01](../07-troubleshooting-practice/27-broken-labs-challenge.md).
 
 ## 6. Quiz
 

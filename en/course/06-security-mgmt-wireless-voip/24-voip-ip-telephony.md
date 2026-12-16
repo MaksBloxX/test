@@ -131,6 +131,32 @@ Inspect Fa0/0 and subinterface status and phone leases of `192.168.20.21` or lat
 4. Check which phone displays `1001` and `1002`. Dial `1002` from `1001` and test ringing/connected state and the reverse call. Do not claim real audio or PSTN connectivity from Packet Tracer.
 5. Give optional PC0 its static IP/mask/gateway from the table and run `ping 192.168.10.1`. A successful phone call is not proof that data VLAN ping works.
 
+## Additional lab: test registration and calls separately
+
+Use a saved `.pkt` copy of the voice lab above. Because DHCP and CME are together on R1, both gateway and option 150 are `192.168.20.1` here; they can differ in another topology. First inspect both phones' Switch ports, adapters, SW1 Fa0/1–2 voice VLAN 20 and trunk VLANs 10/20. This test is not a real telephone or PSTN service.
+
+| Stage | Test | What to record |
+| --- | --- | --- |
+| 1. Power and link | Both phone displays/links, SW1 `show interfaces trunk` | Which phones power on and whether VLAN 20 is on the trunk |
+| 2. DHCP | R1 `show ip dhcp binding`; phone display/menu | Voice-subnet leases and IPs; `.21` is not guaranteed for a specific phone |
+| 3. TFTP/CME | R1 `show running-config`; `option 150 ip 192.168.20.1`, `ip source-address` | Whether the pool and CME source are correct |
+| 4. Registration | Extensions on phone displays; `show ephone` if supported | Which phone has `1001` and which has `1002` |
+| 5. Call | Dial `1002` from the phone with `1001`, answer, then reverse | Ring and connected states, time and failures |
+| 6. Data control | Static PC on phone's PC port: `ping 192.168.10.1` | Data VLAN path separately |
+
+If a phone obtains IP but no extension, inspect pool `option 150`, voice VLAN tagging, CME `max-ephones`, `max-dn`, directory numbers and command support; allow registration time after changes. If calling fails, first check actual displayed extensions and both registrations. For PC ping failure, independently inspect access VLAN 10, trunk, PC mask/gateway rather than assuming voice registration proves data works. **Do not reconfigure the voice port as a normal trunk by assumption.**
+
+Run diagnostics on R1; the first three are common IOS commands, the last is model-specific:
+
+```text
+show ip interface brief
+show ip dhcp binding
+show running-config
+show ephone
+```
+
+If `show ephone` or CME commands are unsupported, use the phone GUI and remaining evidence for limited verification; do not mark unsupported checks as passed. Do not claim call success without observing both phone displays and ring/answer tests. Packet Tracer has not been run here.
+
 ## 6. Troubleshooting
 
 - **Phone screen off:** Check its power adapter, switch link and correct physical phone port.

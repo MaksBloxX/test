@@ -100,6 +100,17 @@ Check connected ports and dynamic MAC entries. Expect `ipconfig` on the PC to sh
 - **IP works but the name does not:** Check the PC's DNS address, server DNS service and A record.
 - **Name resolves but the page does not load:** Check server HTTP service, IP reachability and the browser URL. Do not add a router or gateway to solve problems in this same-subnet lab.
 
+## Additional lab: diagnose one browser problem by layer
+
+Bring up the PC–switch–Server0 topology above and save a separate `.pkt` copy. First record actual baseline PC0 ping to the server IP, `http://192.168.10.20` and `http://lab.example.test`. Introduce the two faults **one at a time**, only in the isolated lab, and restore after each.
+
+| Fault | Test | Possible explanation |
+| --- | --- | --- |
+| Temporarily set PC0 DNS server IP incorrectly or blank | Open IP URL and name URL separately; inspect client DNS and Server0 A record | If the IP URL works but the name fails, investigate DNS path/configuration separately. |
+| Keep DNS correct; turn Server0 → Services → HTTP Off | Retest IP and name URLs; inspect DNS service/A record and HTTP toggle | Name resolution may work while the application service is down. |
+
+After the first fault restore PC DNS `192.168.10.20` and retest the name URL; after the second turn HTTP On and retest both URLs. Cache or old browser connections may affect results; use a fresh request and inspect DNS/TCP/HTTP events in Simulation mode. Failed ping does not necessarily prove HTTP fails because ICMP may be filtered. A symptom at one layer alone does not prove root cause; record source, change, expected versus actual and recovery. Packet Tracer has not been run here.
+
 ## 6. Check your understanding
 
 <details><summary>1. Do OSI and TCP/IP use the same number of layers?</summary>

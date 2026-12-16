@@ -134,6 +134,23 @@ end
 
 Snooping configuration remains after this rollback. On production networks, follow an approved change and recovery plan before making changes.
 
+## Controlled rogue-DHCP test and evidence matrix
+
+Save a **separate copy** of the previous lab. First record PC0/PC1 gateway `192.168.10.1` from legitimate R1 DHCP and, where available, client VLAN/port in SW1 `show ip dhcp snooping` and `show ip dhcp snooping binding`. Keep Fa0/3 untrusted. Test only in an isolated simulator; do not run rogue DHCP on a real network.
+
+Connect an optional Server-PT to Fa0/3: static `192.168.10.254/24`, gateway `192.168.10.1`. Under **Services → DHCP**, create an isolated test pool: start `192.168.10.201`, mask `255.255.255.0`, maximum 10, proposed gateway `192.168.10.254`; ensure `.254` is excluded from the router's legitimate pool. This is an intentionally wrong gateway, not a production example. Keep a baseline copy before turning the rogue DHCP service On.
+
+Renew a client lease or use a new client and observe actual IP/gateway, SW1 trusted interfaces and DHCP Offer/ACK in the simulator. Because legitimate and rogue pools serve the same VLAN, **one legitimate lease alone does not prove rogue filtering**: a DHCP race, cached lease or simulator limitation can influence the result. Where supported, gather separate evidence from switch counters and Simulation events of the untrusted Fa0/3 rogue Offer/ACK being dropped. Turn the rogue service Off afterward.
+
+| Observation | Safe conclusion |
+| --- | --- |
+| Client gateway `.1`, but no rogue Offer/drop observed | A legitimate lease was obtained; filtering is not yet proven. |
+| Client gateway `.254` | Policy or simulator support failed/is misconfigured; do not report success. |
+| Both client bindings show correct VLAN/ports | Binding evidence exists for this run; DAI enforcement is a separate test. |
+| DAI configuration appears but is inactive/no reliable counters | DAI enforcement is **unverified**. |
+
+Before the DAI stage, check bindings and feature support. The static `.254` server has no DHCP binding; do not arbitrarily trust it. Static hosts may need a device-supported ARP ACL or another approved design for DAI. If legitimate client traffic fails after DAI, use the preceding section's `no ip arp inspection vlan 10` rollback and retest. Router `show ip dhcp binding` lease table and switch `show ip dhcp snooping binding` database are distinct. This new test has not been run here in Packet Tracer.
+
 ## 6. Troubleshooting
 
 - **No DHCP lease:** Check links, VLAN, router pool, snooping VLAN and whether only the correct uplink is trusted.

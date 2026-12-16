@@ -107,6 +107,108 @@ Extended ACL-এর deny/permit match counter, G0/0-তে inbound ACL এবং
 - **Translation table খালি:** inside/outside designation, NAT ACL, overload interface ও নতুন traffic পরীক্ষা করুন।
 - কোনো ACL/NAT বাস্তব device-এ বদলানোর আগে অনুমতি, existing policy এবং rollback plan নিশ্চিত করুন।
 
+## অতিরিক্ত lab ১: standard ACL ও HTTP-only extended ACL
+
+এটি উপরের NAT lab থেকে **আলাদা project**; [মূল ACL scenario](../../ccna-fundamentals/07-acl-nat.md)-এর দুই subnet পুনর্নির্মাণ করুন। R1 G0/0 → SW1 → PC-A (`192.168.1.10/24`) ও PC-B (`192.168.1.11/24`), উভয়ের gateway `192.168.1.1`; R1 G0/1 → SW2 → HTTP Server (`192.168.2.10/24`, gateway `192.168.2.1`)। Server-PT-তে HTTP On ও পরীক্ষামূলক page দিন। IP একাধিক device-এ ব্যবহার করবেন না।
+
+**R1 base configuration:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+ exit
+end
+show ip interface brief
+show ip route
+```
+
+PC-A ও PC-B থেকে server IP ping এবং `http://192.168.2.10` খুলে baseline রেকর্ড করুন। এরপর একটি saved copy-তে **R1**-এ destination-facing G0/1 outbound standard ACL প্রয়োগ করুন:
+
+```text
+configure terminal
+access-list 10 deny host 192.168.1.10
+access-list 10 permit any
+interface gigabitEthernet 0/1
+ ip access-group 10 out
+end
+show access-lists
+show ip interface gigabitEthernet 0/1
+```
+
+PC-A → server ping ও HTTP deny; PC-B-এর একই test permit প্রত্যাশিত। `show access-lists` counter ও interface direction before/after মিলান; PC-A-র server subnet-এ সব routed IP traffic আটকায়, শুধু HTTP নয়। একই LAN-এ সরাসরি Layer 2 traffic এই routed ACL অতিক্রম করে না।
+
+**দ্বিতীয় copy-তে**, standard ACL ছাড়া একই baseline-এ HTTP-only extended ACL দিন:
+
+```text
+configure terminal
+access-list 101 deny tcp host 192.168.1.10 host 192.168.2.10 eq 80
+access-list 101 permit ip any any
+interface gigabitEthernet 0/0
+ ip access-group 101 in
+end
+show access-lists
+show ip interface gigabitEthernet 0/0
+```
+
+PC-A থেকে নতুন browser request deny কিন্তু ICMP ping permit এবং PC-B থেকে HTTP permit প্রত্যাশিত; প্রতিটির counter ও actual outcome লিখুন। Rule order ও implicit deny গুরুত্বপূর্ণ। আগের ACL ও browser cache/পুরোনো connection ফল গুলিয়ে দিতে পারে—নতুন copy ও নতুন request নিন। Test শেষে configuration রাখতে চাইলে save করুন; এই `permit ip any any` কেবল lab demonstration, production policy নয়।
+
+## অতিরিক্ত lab ২: ISP test router-এ PAT ও default route
+
+এটিও **স্বতন্ত্র isolated project**। PC0 `192.168.1.10/24` gateway `192.168.1.1` → SW1 → R1 G0/0। R1 G0/1 `203.0.113.2/30` ↔ ISP G0/0 `203.0.113.1/30`; ISP Loopback0 `198.51.100.1/32` হলো remote test destination। `203.0.113.0/24` ও `198.51.100.0/24` documentation prefix; এটি বাস্তব Internet নয়।
+
+**R1 CLI:**
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+ exit
+interface gigabitEthernet 0/1
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+ exit
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface gigabitEthernet 0/1 overload
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+end
+show ip interface brief
+show ip route
+```
+
+**ISP CLI:**
+
+```text
+enable
+configure terminal
+hostname ISP
+interface gigabitEthernet 0/0
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+ exit
+interface loopback 0
+ ip address 198.51.100.1 255.255.255.255
+end
+show ip interface brief
+show ip route
+```
+
+দুই router-এর WAN link ও direct ping আগে যাচাই করুন। PC0 থেকে `ping 198.51.100.1` পাঠিয়ে সঙ্গে সঙ্গে R1-এ `show ip nat translations`, `show ip nat statistics` ও `show access-lists` দেখুন। Inside local `192.168.1.10` থেকে inside global `203.0.113.2` translation প্রত্যাশিত; ICMP translation দ্রুত expire হতে পারে। ISP-র return traffic সরাসরি connected `203.0.113.0/30`-এ ফেরে; ওই ISP-তে private subnet route যোগ করলে PAT না চললেও অন্যভাবে test সফল হয়ে ভুল ধারণা দিতে পারে। NAT ছাড়া traffic কীভাবে ব্যর্থ হয় তা পরীক্ষার আগে saved copy ও rollback রাখুন।
+
+Translation না থাকলে inside/outside marking, ACL 1, default route, gateway, interface state ও নতুন traffic পরীক্ষা করুন। Exact table ও feature support IOS/Packet Tracer version অনুসারে ভিন্ন। দুই lab-ই এখানে Packet Tracer-এ চালানো হয়নি; প্রত্যাশা observed result নয়।
+
 ## ৬. কুইজ
 
 <details><summary>১. ACL rule কোন ক্রমে মেলে?</summary>

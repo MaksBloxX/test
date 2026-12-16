@@ -145,6 +145,14 @@ If ping fails, check the cable and port status, matching VLAN, unique IP address
 
 The [topology lab files](../../../pkt-files/topologies/README.md) include `.pkt` files for bus, star, ring, mesh, tree and hybrid designs. Open each, count devices and links, observe packets in Simulation mode, then disconnect a link and compare the results. Check the actual devices and simulator behavior; do not infer results from the diagram alone.
 
+## Additional practice: compare topology and failure domains
+
+In an isolated simulator, create two separate projects or open the [topology lab files](../../../pkt-files/topologies/README.md) and first inspect their actual ports and addressing.
+
+1. **Star:** use one switch and three PCs with unique host addresses in the same VLAN and `192.168.10.0/24`. Record PC0 ↔ PC1 and PC1 ↔ PC2 pings first. Disconnect only PC0's cable and repeat both tests: PC0 loses its link, while PC1 ↔ PC2 may normally continue. Restore the cable and retest.
+2. **Switch mesh:** four switches with one link per pair have `4 × 3 / 2 = 6` physical links. Connect three PCs to separate switches in the same VLAN/subnet. After STP convergence record `show spanning-tree` and ping. Disconnect one **forwarding** inter-switch link, then inspect state and ping after convergence; disconnecting a link already blocking need not change the traffic path. Restore the link and retest.
+3. For each project record devices, ports, link count, baseline, disconnected link, convergence and actual results. Physical alternate cables do not guarantee that all links forward simultaneously or that there is no packet loss. Create loops only in isolated labs, not production. This run has not been performed here in Packet Tracer.
+
 ## 5. Check your understanding
 
 <details><summary>1. Can two PCs on the same subnet ping through a switch without a router?</summary>

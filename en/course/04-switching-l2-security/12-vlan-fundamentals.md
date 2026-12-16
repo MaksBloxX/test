@@ -5,7 +5,7 @@ Language: [বাংলায় পড়ুন](../../../course/04-switching-l
 **Module:** 04 — Switching and Layer 2 Security  
 **Time:** About 75 minutes  
 **Prerequisites:** [MAC, Ethernet and ARP](../01-foundations/03-mac-ethernet-arp.md), [Router CLI](../03-cli-core-services/08-router-cli-basics.md)  
-**Lab file:** [VLAN `.pkt`](../../../pkt-files/labs/lesson-05-vlan.pkt); alternatively build the topology below.
+**Lab file:** [VLAN `.pkt`](../../../labs/pkt/labs/lesson-05-vlan.pkt); alternatively build the topology below.
 
 ## Learning objectives
 
@@ -96,6 +96,26 @@ Also run `ping 192.168.20.11` from PC2. Expect PC0 → PC1 and PC2 → PC3 to su
 - **Expected port missing from a VLAN:** Inspect `show vlan brief` and running configuration, then set `switchport access vlan` on the correct interface.
 - **MAC table is empty:** Generate traffic with ping first; dynamic entries age out.
 - **Inter-VLAN communication needed:** This lab has no gateway; the next trunk and inter-VLAN routing lesson adds one. Simply using the same IP subnet does not remove the VLAN boundary.
+
+## Additional lab: identify and restore a wrong access VLAN
+
+Make the four-PC topology above work and save a separate `.pkt` copy. Record PC0 → PC1 and PC2 → PC3 ping, plus `show vlan brief`, `show interfaces status` and `show mac address-table dynamic` on SW1. Confirm PC0/PC1 are both in `192.168.10.0/24` and Fa0/1–2 are in VLAN 10.
+
+Only in the isolated lab, intentionally assign SW1 Fa0/2 to the wrong VLAN 20; do not change PC1's IP:
+
+```text
+enable
+configure terminal
+interface fastEthernet 0/2
+ switchport access vlan 20
+end
+show vlan brief
+show interfaces fastEthernet 0/2 switchport
+```
+
+Repeat `ping 192.168.10.11` from PC0. Even though both IPs are in the same subnet, their access ports are separated at Layer 2 by different VLANs, so expect the baseline ping to fail. Generate traffic from PC1 and inspect which VLAN/port learns its MAC in `show mac address-table dynamic`; if the old entry does not change immediately, allow for traffic and aging. PC1 still has `192.168.10.11/24` in VLAN 20, which does not match PC2/PC3's `/24` plan—moving it to the wrong VLAN alone does not make IP communication with them work.
+
+**Restore:** on SW1 run `configure terminal` → `interface fastEthernet 0/2` → `switchport access vlan 10` → `end`. Retest `show vlan brief` and PC0 ↔ PC1 ping both ways; retry after initial ARP/STP delay. Consider saving only after the correct configuration is restored. Do not introduce this fault on real devices. This run has not been performed here in Packet Tracer.
 
 ## 5. Quiz
 

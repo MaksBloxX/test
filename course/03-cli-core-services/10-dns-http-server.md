@@ -5,7 +5,7 @@ Language: **বাংলা (Default)** | [Switch to English](../../en/course/03
 **মডিউল:** ০৩ — Cisco CLI ও Core Services  
 **সময়:** প্রায় ৯০ মিনিট  
 **পূর্বশর্ত:** [DHCP ও DORA](09-dhcp-dora.md)  
-**ল্যাব ফাইল:** [DNS ও HTTP `.pkt`](../../pkt-files/labs/lesson-04-dns-http-server.pkt); নিচের topology চাইলে নিজে তৈরি করুন।
+**ল্যাব ফাইল:** [DNS ও HTTP `.pkt`](../../labs/pkt/labs/lesson-04-dns-http-server.pkt); নিচের topology চাইলে নিজে তৈরি করুন।
 
 ## শেখার লক্ষ্য
 
@@ -110,6 +110,60 @@ Simulation mode-এ DHCP, DNS, ARP, TCP ও HTTP filter দিয়ে **Captur
 - **IP দিয়ে page আসে, নাম দিয়ে আসে না:** PC-এর DNS address, Server0-এর DNS service ও A record-এর নাম/ঠিকানা যাচাই করুন। বানান ভুলে “Host Name Unresolved” হতে পারে।
 - **নাম resolve হয় কিন্তু page আসে না:** record-এর destination IP, সংশ্লিষ্ট server-এর HTTP service এবং `index.html` পরীক্ষা করুন। DNS server ও web server একই device হওয়া বাধ্যতামূলক নয়।
 - **IP conflict:** DHCP exclusion ও দুটি server-এর static address আলাদা কি না দেখুন।
+
+## Multiple website lab: দুই server ও DNS troubleshooting
+
+এটি আগের lab-এর **বিকল্প address plan**; নতুন বিচ্ছিন্ন Packet Tracer project ব্যবহার করুন। মূল [DNS/HTTP lab](../../lessons/04-dns-http-server.md)-এর দুই-server scenario এখানে পুনর্গঠিত। নিচের নামগুলো শুধু simulator-এর local DNS test; বাস্তব domain-এর মালিকানা বা Internet service বোঝায় না।
+
+```text
+PC0/PC1 -- SW1 -- R1 G0/0 (DHCP + gateway 192.168.1.1)
+             |-- Server0 192.168.1.100 (DNS + office HTTP)
+             `-- Server1 192.168.1.99  (coffee HTTP)
+```
+
+| Device | IP / mask | Gateway | DNS |
+| --- | --- | --- | --- |
+| R1 G0/0 | `192.168.1.1 / 255.255.255.0` | — | — |
+| Server0 | `192.168.1.100 / 255.255.255.0` static | `192.168.1.1` | `192.168.1.100` |
+| Server1 | `192.168.1.99 / 255.255.255.0` static | `192.168.1.1` | `192.168.1.100` |
+| PC0 ও PC1 | DHCP | `192.168.1.1` | `192.168.1.100` |
+
+একটি switch-এ R1, দুই PC ও দুই server সংযুক্ত করুন; model অনুযায়ী cable/port মিলান। নিচের **R1 CLI** একটি নতুন lab-এর জন্য, আগের address plan-এর ওপর অন্ধভাবে চালাবেন না:
+
+```text
+enable
+configure terminal
+hostname R1
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ exit
+ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp excluded-address 192.168.1.99 192.168.1.100
+ip dhcp pool OFFICE
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 192.168.1.100
+ exit
+end
+copy running-config startup-config
+show ip interface brief
+show ip dhcp binding
+show ip dhcp pool
+```
+
+Save prompt-এ default filename গ্রহণ করুন। Exclusion static gateway ও server IP dynamic lease থেকে সরিয়ে রাখে; অন্য static IP থাকলে সেগুলোও plan করুন। দুই Server-এর **Desktop → IP Configuration**-এ table-এর মান দিন। Server0-তে **Services → DNS → On** করে নিচের A record যোগ করুন। Server0 ও Server1-এ আলাদাভাবে **Services → HTTP → On** করে প্রত্যেক `index.html`-এ আলাদা lab heading দিন।
+
+| Server0 DNS-এ name | Type | Address |
+| --- | --- | --- |
+| `www.office.local` | A | `192.168.1.100` |
+| `www.coffee.xyz` | A | `192.168.1.99` |
+
+দুই PC-তে **Desktop → IP Configuration → DHCP** নির্বাচন করুন। `ipconfig` বা সমর্থিত হলে `ipconfig /all` দিয়ে IP/mask/gateway এবং DNS `192.168.1.100` যাচাই করুন; DHCP pool বদলালে client lease renew করতে হতে পারে। PC থেকে `ping 192.168.1.100` ও `ping 192.168.1.99` চালান। Browser-এ প্রথমে `http://192.168.1.100` ও `http://192.168.1.99`, পরে `http://www.office.local` ও `http://www.coffee.xyz` খুলুন। দুই server-এর পৃথক heading প্রত্যাশিত; প্রকৃত ফল লিখুন।
+
+**Host Name Unresolved হলে:** নামের বানান, PC-র DNS IP, Server0-এর static IP ও DNS service On, A record-এর সঠিক address এবং client–DNS path পরীক্ষা করুন। IP দিয়ে page চলে কিন্তু নাম দিয়ে না চললে DNS/configuration আলাদা পরীক্ষা করুন। IP দিয়েও page না এলে link, server IP ও HTTP service দেখুন; ping ICMP filter হতে পারে, তাই ping failure একা HTTP failure প্রমাণ নয়। DNS ঠিক থাকলেও target server-এর HTTP বন্ধ থাকলে page আসবে না।
+
+**এক IP-তে একাধিক নাম:** চাইলে Server0 DNS-এ `www.shop.xyz` → `192.168.1.100` যোগ করে একই server-এ নাম দুটি পরীক্ষা করুন। এই সাধারণ Packet Tracer server setup-এ একই default `index.html` দেখা যেতে পারে; DNS A record নিজে আলাদা website তৈরি করে না। বাস্তব web server hostname-based virtual hosting দিয়ে একই IP-তে পৃথক site পরিবেশন করতে পারে, তাই এটি সার্বজনীন সীমা নয়। কোনো ফল simulator-এ এখানে চালিয়ে নিশ্চিত করা হয়নি।
 
 ## ৭. কুইজ
 

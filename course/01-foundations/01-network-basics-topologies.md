@@ -145,6 +145,14 @@ Ping ব্যর্থ হলে cable ও port status, একই VLAN, unique 
 
 [Topology lab files](../../pkt-files/topologies/README.md)-এ bus, star, ring, mesh, tree ও hybrid-এর `.pkt` ফাইল রয়েছে। প্রতিটি খুলে device ও link গণনা করুন, Simulation mode-এ packet দেখুন, তারপর একটি link বিচ্ছিন্ন করে ফল তুলনা করুন। ফাইলের প্রকৃত device ও simulator behavior পরীক্ষা করে নিন; diagram দেখে ফল অনুমান করবেন না।
 
+## অতিরিক্ত অনুশীলন: topology ও failure domain তুলনা
+
+একটি বিচ্ছিন্ন simulator-এ দুটি আলাদা project তৈরি করুন বা [topology lab files](../../pkt-files/topologies/README.md) খুলে আগে বাস্তব port ও addressing দেখুন।
+
+1. **Star:** একটি switch ও তিনটি PC; একই VLAN ও `192.168.10.0/24`-এ তিনটি অনন্য host address দিন। প্রথমে PC0 ↔ PC1 ও PC1 ↔ PC2 ping রেকর্ড করুন। শুধু PC0-এর cable বিচ্ছিন্ন করে উভয় test পুনরায় চালান: PC0-এর link হারালেও PC1 ↔ PC2 সাধারণত চলতে পারে। Cable ফিরিয়ে পুনরায় পরীক্ষা করুন।
+2. **Switch mesh:** চারটি switch-এর প্রতিটি জোড়ার মধ্যে একটি link থাকলে মোট `4 × 3 / 2 = 6`টি physical link। তিনটি PC পৃথক switch-এ একই VLAN/subnet-এ যুক্ত করুন। STP convergence-এর পর `show spanning-tree` ও ping রেকর্ড করুন। একটি **forwarding** inter-switch link disconnect করে convergence-এর পর পুনরায় state ও ping দেখুন; আগে blocking link খুললে traffic path বদলাতেই হবে এমন নয়। Link ফিরিয়ে আবার test করুন।
+3. প্রতিটি project-এ device, port, link সংখ্যা, baseline, বিচ্ছিন্ন link, convergence ও actual ফল লিখুন। Physical alternate cable থাকলেই সব link একসঙ্গে forward করবে বা কোনো packet loss হবে না—এমন দাবি নয়। Loop শুধু বিচ্ছিন্ন lab-এ তৈরি করুন; production-এ নয়। Packet Tracer-এ এই run এখানে করা হয়নি।
+
 ## ৫. নিজেকে যাচাই করুন
 
 <details><summary>১. একই subnet-এর দুটি PC কি একটি switch দিয়ে router ছাড়া ping করতে পারে?</summary>

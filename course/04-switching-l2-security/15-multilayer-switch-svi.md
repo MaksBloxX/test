@@ -100,6 +100,43 @@ ping 192.168.20.10
 
 PC2 থেকে `ping 192.168.20.1` ও `ping 192.168.10.10` চালান। প্রথম ping-এর একটি packet ARP resolution-এর কারণে timeout হতে পারে; আবার চেষ্টা করুন। PC0 স্থানীয় gateway-এর MAC খুঁজে তার কাছে frame পাঠায়, SW1 route lookup করে VLAN 20-তে নতুন local frame পাঠায়; উত্তর ফেরার পথও পরীক্ষা করুন। এই lab-এর বাইরে কোনো internet route configure করা নেই।
 
+## Controlled fault lab: SVI state ও Layer 3 forwarding
+
+উপরের topology আগে সচল করে একটি **আলাদা simulator copy** save করুন। একই VLAN-এর PC0 ↔ PC1, দুই gateway এবং PC0 ↔ PC2 ping, `show vlan brief`, `show ip interface brief`, `show ip route` ও `show running-config` রেকর্ড করুন। নিচের দুটি fault একবারে একটি করে শুধু বিচ্ছিন্ন lab-এ পরীক্ষা করুন; production-এ নয়।
+
+### Fault A: Layer 3 forwarding বন্ধ
+
+SW1-এ:
+
+```text
+configure terminal
+no ip routing
+end
+show running-config
+show ip interface brief
+show ip route
+```
+
+PC0 → PC1 (একই VLAN), PC0 → `192.168.10.1` ও PC0 → PC2 (`192.168.20.10`) আবার পরীক্ষা করুন। একই VLAN-এর switching ও স্থানীয় gateway ping চলতে পারে, কিন্তু VLAN-এর মধ্যে forwarding ব্যর্থ হওয়ার প্রত্যাশা। SVI `up/up` একাই inter-VLAN routing চালু থাকার প্রমাণ নয়। Exact output model অনুযায়ী বদলাতে পারে।
+
+SW1-এ `configure terminal`, `ip routing`, `end` দিয়ে restore করুন; দুই দিকের inter-VLAN ping ও route পুনরায় যাচাই করুন।
+
+### Fault B: VLAN 20-তে সব forwarding access link বন্ধ
+
+আগে restore ও baseline যাচাই করুন। এই নির্দিষ্ট topology-তে Fa0/3–4 ছাড়া VLAN 20 বহনকারী অন্য active port/trunk নেই নিশ্চিত হয়ে SW1-এ:
+
+```text
+configure terminal
+interface range fastEthernet 0/3 - 4
+ shutdown
+end
+show vlan brief
+show ip interface brief
+show interfaces status
+```
+
+VLAN 20 SVI-র operational state ও route কী বদলায় তা **পর্যবেক্ষণ** করুন; SVI autostate model/platform অনুযায়ী ভিন্ন হতে পারে। উভয় port `no shutdown` দিয়ে ফিরিয়ে, convergence অপেক্ষা করে SVI ও PC0 ↔ PC2 ping পুনরায় test করুন। যদি অন্য VLAN 20 trunk বা active port থাকে, SVI up থাকতে পারে। ফল, সংশোধন ও সময় নথিবদ্ধ করুন; configuration ঠিক হলে প্রয়োজনমতো save করুন। এই lab Packet Tracer-এ এখানে চালানো হয়নি।
+
 ## ৪. সমস্যা সমাধান
 
 - **SVI down:** VLAN তৈরি ও active কি না, সংশ্লিষ্ট access port up/forwarding কি না এবং SVI `no shutdown` কি না দেখুন।

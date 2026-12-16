@@ -17,7 +17,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-EXCLUDED_DIRS = {".git", "__pycache__", ".venv", "node_modules", "build", "site"}
+EXCLUDED_DIRS = {".git", "__pycache__", ".venv", ".pytest_cache", "node_modules", "build", "site"}
 IMAGE_EXTS = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 MD_LINK_RE = re.compile(r"!?\[([^\]]*)\]\(([^)]+)\)")
@@ -172,9 +172,9 @@ def audit_repository() -> tuple[list[str], list[str], dict]:
             has_local_visual = True
             image_embeds += 1
             local_images.add(resolved_image)
-        v2_page = md.startswith(("course/", "en/course/"))
+        v2_page = md.startswith(("course/", "en/course/")) or md in ("README.en.md", "ROADMAP.v2.md", "ROADMAP.v2.en.md", "labs/README.md", "labs/README.en.md", "reference/v2/cli-cheatsheet.md", "reference/v2/cli-cheatsheet.en.md", "tools/README.md", "tools/README.en.md")
         if v2_page:
-            if os.path.basename(md) != "README.md" and "```text\n" not in txt:
+            if md.startswith(("course/", "en/course/")) and os.path.basename(md) != "README.md" and "```text\n" not in txt:
                 errors.append(f"[No Text Diagram] {md} needs a fenced text diagram")
         elif has_local_visual:
             illustrated_md += 1

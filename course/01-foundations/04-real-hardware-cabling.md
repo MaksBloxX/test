@@ -96,6 +96,19 @@ Switch# show mac address-table dynamic
 
 **ব্যর্থ হলে:** সঠিক port ও cable, router-এ `no shutdown`, address/mask এবং link indicator দেখুন। বাস্তব hardware-এ device powered কি না, cable tester দিয়ে wire map এবং interface speed/duplex দেখুন। উদাহরণ configuration বাস্তবে প্রয়োগের আগে অনুমতি নিন; simulator এবং device model-এ command ও output ভিন্ন হতে পারে।
 
+## অতিরিক্ত অনুশীলন: link down হলে কোন evidence নেবেন?
+
+আগের PC–switch–router lab-এ প্রথমে কাজ করা baseline-এর port map ও `show ip interface brief`, `show interfaces status`, PC `ipconfig` এবং gateway ping রেকর্ড করুন। তারপর শুধু **বিচ্ছিন্ন simulator copy**-তে router–switch cable খুলে একই command পুনরায় দেখুন। Cable ফিরিয়ে port status ও ping retest করুন; STP/link convergence-এর সময় দিন। এটি simulator observation, বাস্তব cable certification নয়।
+
+| লক্ষণ | প্রথম পরীক্ষা | কী সিদ্ধান্তে সতর্ক থাকবেন |
+| --- | --- | --- |
+| Router interface `administratively down` | সঠিক interface-এ `show running-config`, অনুমোদিত হলে `no shutdown` | Interface সচল করলেই peer/cable ঠিক হওয়ার নিশ্চয়তা নেই। |
+| Interface `down/down` | দুই প্রান্তের power, port, cable এবং link status | শুধু এই output দেখে একটি নির্দিষ্ট cable দোষী বলা যায় না। |
+| Link up, ping ব্যর্থ | IP/mask, VLAN, gateway ও policy | সবুজ LED application বা IP connectivity প্রমাণ করে না। |
+| Intermittent errors | উপযুক্ত interface counter, speed/duplex ও অনুমোদিত cable test | Counter পুরোনো হতে পারে; সময়সহ baseline ও পরবর্তী মান তুলনা করুন। |
+
+বাস্তব hardware-এ কেবল বা patch cord বিচ্ছিন্ন করার আগে change approval, port label ও impact যাচাই করুন। বিদ্যমান service-এ cable tester বা loopback device অন্ধভাবে লাগাবেন না; optical port/fibre-এ তাকাবেন না। Output ও port naming model অনুযায়ী বদলায়। Packet Tracer-এ এই অতিরিক্ত run এখানে করা হয়নি।
+
 ## ৬. নিজেকে যাচাই করুন
 
 <details><summary>১. Hub ও switch-এর মূল পার্থক্য কী?</summary>
